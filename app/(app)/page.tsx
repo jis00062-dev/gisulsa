@@ -168,7 +168,7 @@ export default function GradePage() {
         style={{ minHeight: 90 }}
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
-        placeholder={qtype === "short" ? "예: 엑스트라도즈교" : "예: 댐의 필터재의 조건과 역할에 대하여 서술하시오."}
+        placeholder="문제를 입력하세요"
       />
       <div className="card">
         <h2>필기 답안 사진</h2>
