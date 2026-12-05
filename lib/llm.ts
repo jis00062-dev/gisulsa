@@ -20,14 +20,23 @@ export const DEFAULT_MODELS: Record<Provider, string> = {
 };
 
 /** 서버의 /api/grade 에서만 호출. 키는 요청마다 전달받고 저장하지 않음. */
-export async function callApi(provider: Provider, key: string, model: string, prompt: string): Promise<string> {
+/** images: "data:image/jpeg;base64,..." 형식. 필기 답안 사진. */
+export async function callApi(provider: Provider, key: string, model: string, prompt: string, images: string[] = []): Promise<string> {
+  const parsed = images.map(splitDataUrl);
   if (provider === "gemini") {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [...parsed.map((im) => ({ inline_data: { mime_type: im.mime, data: im.data } })), { text: prompt }],
+            },
+          ],
+        }),
       },
     );
     if (!res.ok) throw new Error(`Gemini 오류 ${res.status}: ${await res.text()}`);
@@ -37,7 +46,18 @@ export async function callApi(provider: Provider, key: string, model: string, pr
   const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, input: prompt }),
+    body: JSON.stringify({
+      model,
+      input: [
+        {
+          role: "user",
+          content: [
+            ...images.map((url) => ({ type: "input_image", image_url: url })),
+            { type: "input_text", text: prompt },
+          ],
+        },
+      ],
+    }),
   });
   if (!res.ok) throw new Error(`OpenAI 오류 ${res.status}: ${await res.text()}`);
   const data = await res.json();
@@ -46,4 +66,10 @@ export async function callApi(provider: Provider, key: string, model: string, pr
     .flatMap((o: { content?: { text?: string }[] }) => o.content ?? [])
     .map((c: { text?: string }) => c.text ?? "")
     .join("");
+}
+
+function splitDataUrl(url: string): { mime: string; data: string } {
+  const m = /^data:(image\/[a-z+.-]+);base64,(.+)$/i.exec(url);
+  if (!m) throw new Error("사진 형식이 잘못됐어요.");
+  return { mime: m[1], data: m[2] };
 }

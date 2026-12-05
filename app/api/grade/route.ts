@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "로그인이 필요해요." }, { status: 401 });
   }
   const body = (await req.json().catch(() => null)) as
-    | { provider?: Provider; key?: string; model?: string; prompt?: string }
+    | { provider?: Provider; key?: string; model?: string; prompt?: string; images?: string[] }
     | null;
   if (!body?.key || !body.prompt || !body.model || (body.provider !== "gemini" && body.provider !== "chatgpt")) {
     return NextResponse.json({ error: "요청 형식이 잘못됐어요." }, { status: 400 });
@@ -20,8 +20,12 @@ export async function POST(req: Request) {
   if (body.prompt.length > 30_000) {
     return NextResponse.json({ error: "답안이 너무 길어요." }, { status: 413 });
   }
+  const images = Array.isArray(body.images) ? body.images.filter((x) => typeof x === "string") : [];
+  if (images.length > 6) {
+    return NextResponse.json({ error: "사진은 6장까지 올릴 수 있어요." }, { status: 413 });
+  }
   try {
-    const text = await callApi(body.provider, body.key, body.model, body.prompt);
+    const text = await callApi(body.provider, body.key, body.model, body.prompt, images);
     return NextResponse.json({ text, result: parseResult(text) });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

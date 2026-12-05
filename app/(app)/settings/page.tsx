@@ -57,8 +57,8 @@ export default function SettingsPage() {
         <div className="row">
           <button
             className="btn ghost"
-            onClick={() => {
-              const blob = new Blob([exportBackup()], { type: "application/json" });
+            onClick={async () => {
+              const blob = new Blob([await exportBackup()], { type: "application/json" });
               const a = document.createElement("a");
               a.href = URL.createObjectURL(blob);
               a.download = `gisulsa-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -79,7 +79,7 @@ export default function SettingsPage() {
                 const f = e.target.files?.[0];
                 if (!f) return;
                 try {
-                  setBackupMsg(`노트 ${importBackup(await f.text())}개를 불러왔어요.`);
+                  setBackupMsg(`노트 ${await importBackup(await f.text())}개를 불러왔어요.`);
                 } catch (err) {
                   setBackupMsg(err instanceof Error ? err.message : "불러오지 못했어요.");
                 }

@@ -1,30 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { compressImage, savePhoto } from "@/lib/images";
 import { PROVIDERS } from "@/lib/llm";
 import { buildPrompt, type GradeResult } from "@/lib/prompt";
 import { addNote, getDraft, getSettings, requestPersist, saveDraft, type Settings } from "@/lib/store";
 import ResultCard from "./result-card";
 
-type Phase = { kind: "edit" } | { kind: "loading" } | { kind: "done"; result: GradeResult } | { kind: "raw"; text: string } | { kind: "error"; message: string };
+const MAX_PHOTOS = 4;
+
+type Phase =
+  | { kind: "edit" }
+  | { kind: "loading" }
+  | { kind: "done"; result: GradeResult }
+  | { kind: "raw"; text: string }
+  | { kind: "error"; message: string };
 
 export default function GradePage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "edit" });
+  const camRef = useRef<HTMLInputElement>(null);
+  const albumRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setSettings(getSettings());
-    const d = getDraft();
-    setQuestion(d.question);
-    setAnswer(d.answer);
+    setQuestion(getDraft().question);
   }, []);
 
   useEffect(() => {
-    if (settings) saveDraft({ question, answer });
-  }, [question, answer, settings]);
+    if (settings) saveDraft({ question, answer: "" });
+  }, [question, settings]);
 
   if (!settings) return <main />;
 
@@ -45,20 +54,38 @@ export default function GradePage() {
 
   const provider = PROVIDERS[settings.provider];
 
+  async function addFiles(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true);
+    try {
+      const room = MAX_PHOTOS - photos.length;
+      const next: string[] = [];
+      for (const f of Array.from(files).slice(0, room)) next.push(await compressImage(f));
+      setPhotos((p) => [...p, ...next]);
+      if (files.length > room) setPhase({ kind: "error", message: `사진은 ${MAX_PHOTOS}장까지 올릴 수 있어요.` });
+    } catch {
+      setPhase({ kind: "error", message: "사진을 불러오지 못했어요. 다른 사진으로 해보세요." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function grade() {
     if (!settings) return;
     setPhase({ kind: "loading" });
-    const prompt = buildPrompt({ field: settings.field, question, answer });
+    const prompt = buildPrompt({ field: settings.field, question, photoCount: photos.length });
     try {
       const res = await fetch("/api/grade", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ provider: settings.provider, key: settings.apiKey, model: settings.model, prompt }),
+        body: JSON.stringify({ provider: settings.provider, key: settings.apiKey, model: settings.model, prompt, images: photos }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ error: res.status === 413 ? "사진 용량이 너무 커요. 장수를 줄여 주세요." : "채점에 실패했어요." }));
       if (!res.ok) return setPhase({ kind: "error", message: data.error ?? "채점에 실패했어요." });
       if (!data.result) return setPhase({ kind: "raw", text: data.text });
-      addNote({ field: settings.field, question, answer, provider: settings.provider, result: data.result });
+      const photoIds: string[] = [];
+      for (const p of photos) photoIds.push(await savePhoto(p));
+      addNote({ field: settings.field, question, photoIds, provider: settings.provider, result: data.result });
       void requestPersist();
       saveDraft({ question: "", answer: "" });
       setPhase({ kind: "done", result: data.result });
@@ -69,7 +96,7 @@ export default function GradePage() {
 
   function reset() {
     setQuestion("");
-    setAnswer("");
+    setPhotos([]);
     setPhase({ kind: "edit" });
   }
 
@@ -78,7 +105,7 @@ export default function GradePage() {
       <main>
         <h1>채점 결과</h1>
         <ResultCard result={phase.result} />
-        <p className="muted">이 폰의 내 노트에 저장했어요. 핵심 숫자는 숫자 복습에 나옵니다.</p>
+        <p className="muted">사진과 결과를 이 폰의 내 노트에 저장했어요. 핵심 숫자는 숫자 복습에 나옵니다.</p>
         <div className="row">
           <button className="btn ghost" onClick={reset}>
             새 문제 채점
@@ -100,9 +127,42 @@ export default function GradePage() {
         </Link>
       </div>
       <label htmlFor="q">문제</label>
-      <textarea id="q" style={{ minHeight: 80 }} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="예: 콘크리트 압축강도 시험의 공시체 규격과 양생 조건을 설명하시오." />
-      <label htmlFor="a">내 답안</label>
-      <textarea id="a" style={{ minHeight: 220 }} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="작성한 답안을 붙여넣으세요." />
+      <textarea
+        id="q"
+        style={{ minHeight: 90 }}
+        value={question}
+        onChange={(e) => setQuestion(e.target.value)}
+        placeholder="예: 콘크리트 압축강도 시험의 공시체 규격과 양생 조건을 설명하시오."
+      />
+      <div className="card">
+        <h2>필기 답안 사진</h2>
+        <p className="muted">답안지를 밝은 곳에서 위에서 찍어 주세요. 여러 장이면 순서대로 올려요 (최대 {MAX_PHOTOS}장).</p>
+        {photos.length > 0 && (
+          <div className="photos">
+            {photos.map((p, i) => (
+              <div key={i} className="photo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p} alt={`답안 사진 ${i + 1}`} />
+                <span className="photo-no">{i + 1}</span>
+                <button aria-label={`사진 ${i + 1} 빼기`} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
+        <input ref={albumRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
+        <div className="row">
+          <button className="btn ghost" disabled={busy || photos.length >= MAX_PHOTOS} onClick={() => camRef.current?.click()}>
+            카메라로 찍기
+          </button>
+          <button className="btn ghost" disabled={busy || photos.length >= MAX_PHOTOS} onClick={() => albumRef.current?.click()}>
+            앨범에서 고르기
+          </button>
+        </div>
+        {busy && <p className="muted">사진 준비 중…</p>}
+      </div>
       {phase.kind === "error" && <p className="warn">{phase.message}</p>}
       {phase.kind === "raw" && (
         <div className="card">
@@ -110,8 +170,8 @@ export default function GradePage() {
           <p className="muted" style={{ whiteSpace: "pre-wrap" }}>{phase.text}</p>
         </div>
       )}
-      <button className="btn" onClick={grade} disabled={phase.kind === "loading" || !question.trim() || !answer.trim()}>
-        {phase.kind === "loading" ? `${provider.label}가 채점 중…` : "채점하기"}
+      <button className="btn" onClick={grade} disabled={phase.kind === "loading" || busy || !question.trim() || photos.length === 0}>
+        {phase.kind === "loading" ? `${provider.label}가 사진을 읽고 채점 중…` : "채점하기"}
       </button>
     </main>
   );
