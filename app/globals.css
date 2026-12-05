@@ -30,7 +30,7 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.55; }
 .blank.no { border-color: #C2410C; background: var(--warn-bg); }
 .sentence { font-size: 16px; line-height: 2.3; margin: 0; }
 nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); }
-nav.tabs a { text-align: center; padding: 10px 0; font-size: 13px; font-weight: 700; color: var(--sub); text-decoration: none; border-radius: 10px; }
+nav.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font-size: 12px; font-weight: 700; color: var(--sub); text-decoration: none; border-radius: 12px; }
 nav.tabs a[aria-current="page"] { color: var(--accent-dark); background: var(--accent-bg); }
 ul.plain { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 14px; }
 .gear { position: fixed; top: 10px; right: max(10px, calc(50vw - 270px)); z-index: 20; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
@@ -49,3 +49,36 @@ ul.plain { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 14px; }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo-no { position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
 .photo button { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 20px; cursor: pointer; }
+nav.tabs { z-index: 10; max-width: 560px; margin: 0 auto; }
+.score-card { flex-direction: row; align-items: center; gap: 16px; }
+.badge { align-self: flex-start; font-size: 14px; font-weight: 700; padding: 4px 12px; border-radius: 99px; }
+.badge.good { background: var(--accent-bg); color: var(--accent-dark); }
+.badge.ok { background: color-mix(in srgb, #15803D 14%, var(--surface)); color: color-mix(in srgb, #15803D 80%, var(--ink)); }
+.badge.low { background: var(--warn-bg); color: var(--warn); }
+.point h2 { display: flex; align-items: center; gap: 6px; }
+.point.good h2 { color: var(--accent-dark); }
+.point.low h2 { color: var(--warn); }
+.point.low { border-left: 0; }
+.numbers { display: flex; flex-direction: column; gap: 8px; }
+.number { display: flex; gap: 12px; align-items: baseline; padding: 10px 12px; border-radius: 12px; background: var(--accent-bg); }
+.number strong { font-size: 22px; color: var(--accent-dark); min-width: 72px; }
+.number small { font-size: 13px; margin-left: 2px; }
+.number span { font-size: 13px; line-height: 1.5; color: var(--sub); }
+/* 랜딩 */
+.landing { padding-top: 24px; gap: 28px; }
+.hero { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+.hero h1 { font-size: 32px; line-height: 1.3; margin: 0; letter-spacing: -0.02em; }
+.hero p { margin: 0; font-size: 16px; line-height: 1.65; color: var(--sub); }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; }
+.step b { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.step span { font-size: 13px; line-height: 1.5; font-weight: 500; }
+.section-title { font-size: 18px; margin: 0; }
+.demo { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 24px; background: var(--accent-bg); }
+.demo-q { font-size: 13px; line-height: 1.5; color: var(--sub); background: var(--surface); border-radius: 12px; padding: 10px 12px; }
+.feature-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.feature-list li { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.feature-list b { font-size: 15px; }
+.feature-list span { font-size: 13px; line-height: 1.55; color: var(--sub); }
+.start { scroll-margin-top: 16px; }

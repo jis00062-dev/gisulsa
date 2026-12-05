@@ -8,10 +8,10 @@ export async function POST(req: Request) {
   const codes = validCodes();
   if (codes.length === 0) {
     // 서버에 ACCESS_CODES가 없음: Vercel 환경 변수 누락이거나 추가 후 재배포 안 함
-    return NextResponse.redirect(new URL("/login?error=config", url), 303);
+    return NextResponse.redirect(new URL("/login?error=config#start", url), 303);
   }
   if (!code || !codes.includes(code)) {
-    return NextResponse.redirect(new URL("/login?error=1", url), 303);
+    return NextResponse.redirect(new URL("/login?error=1#start", url), 303);
   }
   const res = NextResponse.redirect(new URL("/", url), 303);
   res.cookies.set(COOKIE_NAME, sign(code), {
