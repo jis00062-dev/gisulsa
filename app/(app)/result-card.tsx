@@ -46,15 +46,29 @@ const Up = () => (
   </svg>
 );
 
-export default function ResultCard({ result }: { result: GradeResult }) {
+export const DISCLAIMER =
+  "이 결과는 사용자가 연결한 AI(Gemini·ChatGPT)가 일반적인 답안 작성 기준으로 매긴 참고용 점수입니다. 한국산업인력공단의 공식 채점 기준이나 실제 시험 점수·합격 여부와 관련이 없으며, AI는 사실과 다른 내용을 말할 수 있으니 수치와 기준은 반드시 교재·법규로 확인하세요.";
+
+type Props = {
+  result: GradeResult;
+  /** 채점한 AI 이름 (예: Gemini) */
+  by?: string;
+  /** 빈칸 복습에서 뺀 숫자 위치 */
+  excluded?: number[];
+  /** 있으면 숫자마다 X 버튼을 보여줌 */
+  onToggleNumber?: (index: number) => void;
+};
+
+export default function ResultCard({ result, by, excluded = [], onToggleNumber }: Props) {
   const g = grade(result.score);
+  const ex = new Set(excluded);
   return (
     <>
       <div className="card score-card">
         <Gauge score={result.score} />
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <span className={`badge ${g.tone}`}>{g.label}</span>
-          <span className="muted">합격 기준 15점 (60%)</span>
+          <span className="muted">{by ? `${by} 채점 · ` : "AI 채점 · "}참고 합격선 15점(60%)</span>
           <span className="muted">
             잘한 점 {result.strengths.length} · 보완점 {result.improvements.length} · 핵심 숫자 {result.keyNumbers.length}
           </span>
@@ -79,14 +93,25 @@ export default function ResultCard({ result }: { result: GradeResult }) {
       {result.keyNumbers.length > 0 && (
         <div className="card">
           <h2>꼭 외울 숫자</h2>
+          {onToggleNumber && <p className="muted">외울 필요 없는 숫자는 X를 눌러 빈칸 복습에서 빼세요.</p>}
           <div className="numbers">
             {result.keyNumbers.map((k, i) => (
-              <div key={i} className="number">
+              <div key={i} className={`number${ex.has(i) ? " off" : ""}`}>
                 <strong>
                   {k.value}
                   <small>{k.unit}</small>
                 </strong>
                 <span>{k.sentence}</span>
+                {onToggleNumber && (
+                  <button
+                    className="num-x"
+                    aria-label={ex.has(i) ? `${k.value}${k.unit} 다시 복습에 넣기` : `${k.value}${k.unit} 복습에서 빼기`}
+                    aria-pressed={ex.has(i)}
+                    onClick={() => onToggleNumber(i)}
+                  >
+                    {ex.has(i) ? "↺" : "×"}
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -98,6 +123,7 @@ export default function ResultCard({ result }: { result: GradeResult }) {
           <p className="muted" style={{ whiteSpace: "pre-wrap" }}>{result.transcript}</p>
         </details>
       )}
+      <p className="disclaimer">{DISCLAIMER}</p>
     </>
   );
 }

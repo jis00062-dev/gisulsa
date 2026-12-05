@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { compressImage, savePhoto } from "@/lib/images";
 import { PROVIDERS } from "@/lib/llm";
-import { buildPrompt, type GradeResult } from "@/lib/prompt";
-import { addNote, getDraft, getSettings, requestPersist, saveDraft, type Settings } from "@/lib/store";
+import { buildPrompt } from "@/lib/prompt";
+import { addNote, getDraft, getSettings, requestPersist, saveDraft, toggleExcluded, type Note, type Settings } from "@/lib/store";
+import { scanDataUrl } from "@/lib/scan";
 import ResultCard from "./result-card";
 
 const MAX_PHOTOS = 4;
@@ -13,14 +14,16 @@ const MAX_PHOTOS = 4;
 type Phase =
   | { kind: "edit" }
   | { kind: "loading" }
-  | { kind: "done"; result: GradeResult }
+  | { kind: "done"; note: Note }
   | { kind: "raw"; text: string }
   | { kind: "error"; message: string };
 
 export default function GradePage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [question, setQuestion] = useState("");
-  const [photos, setPhotos] = useState<string[]>([]);
+  // orig: 줄인 원본, scan: 스캔 보정본
+  const [photos, setPhotos] = useState<{ orig: string; scan: string }[]>([]);
+  const [useScan, setUseScan] = useState(true);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "edit" });
   const camRef = useRef<HTMLInputElement>(null);
@@ -59,8 +62,11 @@ export default function GradePage() {
     setBusy(true);
     try {
       const room = MAX_PHOTOS - photos.length;
-      const next: string[] = [];
-      for (const f of Array.from(files).slice(0, room)) next.push(await compressImage(f));
+      const next: { orig: string; scan: string }[] = [];
+      for (const f of Array.from(files).slice(0, room)) {
+        const orig = await compressImage(f);
+        next.push({ orig, scan: await scanDataUrl(orig) });
+      }
       setPhotos((p) => [...p, ...next]);
       if (files.length > room) setPhase({ kind: "error", message: `사진은 ${MAX_PHOTOS}장까지 올릴 수 있어요.` });
     } catch {
@@ -74,21 +80,22 @@ export default function GradePage() {
     if (!settings) return;
     setPhase({ kind: "loading" });
     const prompt = buildPrompt({ field: settings.field, question, photoCount: photos.length });
+    const images = photos.map((p) => (useScan ? p.scan : p.orig));
     try {
       const res = await fetch("/api/grade", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ provider: settings.provider, key: settings.apiKey, model: settings.model, prompt, images: photos }),
+        body: JSON.stringify({ provider: settings.provider, key: settings.apiKey, model: settings.model, prompt, images }),
       });
       const data = await res.json().catch(() => ({ error: res.status === 413 ? "사진 용량이 너무 커요. 장수를 줄여 주세요." : "채점에 실패했어요." }));
       if (!res.ok) return setPhase({ kind: "error", message: data.error ?? "채점에 실패했어요." });
       if (!data.result) return setPhase({ kind: "raw", text: data.text });
       const photoIds: string[] = [];
-      for (const p of photos) photoIds.push(await savePhoto(p));
-      addNote({ field: settings.field, question, photoIds, provider: settings.provider, result: data.result });
+      for (const p of images) photoIds.push(await savePhoto(p));
+      const note = addNote({ field: settings.field, question, photoIds, provider: settings.provider, result: data.result });
       void requestPersist();
       saveDraft({ question: "", answer: "" });
-      setPhase({ kind: "done", result: data.result });
+      setPhase({ kind: "done", note });
     } catch {
       setPhase({ kind: "error", message: "네트워크 연결을 확인해 주세요." });
     }
@@ -104,7 +111,15 @@ export default function GradePage() {
     return (
       <main>
         <h1>채점 결과</h1>
-        <ResultCard result={phase.result} />
+        <ResultCard
+          result={phase.note.result}
+          by={PROVIDERS[phase.note.provider].label}
+          excluded={phase.note.excluded}
+          onToggleNumber={(i) => {
+            const next = toggleExcluded(phase.note.id, i);
+            if (next) setPhase({ kind: "done", note: next });
+          }}
+        />
         <p className="muted">사진과 결과를 이 폰의 내 노트에 저장했어요. 핵심 숫자는 숫자 복습에 나옵니다.</p>
         <div className="row">
           <button className="btn ghost" onClick={reset}>
@@ -142,7 +157,7 @@ export default function GradePage() {
             {photos.map((p, i) => (
               <div key={i} className="photo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p} alt={`답안 사진 ${i + 1}`} />
+                <img src={useScan ? p.scan : p.orig} alt={`답안 사진 ${i + 1}${useScan ? " (스캔 보정)" : ""}`} />
                 <span className="photo-no">{i + 1}</span>
                 <button aria-label={`사진 ${i + 1} 빼기`} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>
                   ×
@@ -161,7 +176,13 @@ export default function GradePage() {
             앨범에서 고르기
           </button>
         </div>
-        {busy && <p className="muted">사진 준비 중…</p>}
+        {photos.length > 0 && (
+          <label className="scan-toggle">
+            스캔본처럼 보정해서 보내기 (그림자 제거, 글씨 진하게)
+            <input type="checkbox" checked={useScan} onChange={(e) => setUseScan(e.target.checked)} />
+          </label>
+        )}
+        {busy && <p className="muted">사진을 스캔본처럼 보정하는 중…</p>}
       </div>
       {phase.kind === "error" && <p className="warn">{phase.message}</p>}
       {phase.kind === "raw" && (

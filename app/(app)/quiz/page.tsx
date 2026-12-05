@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { isCorrect, makeQuiz } from "@/lib/quiz";
-import { getNotes, reviewOrder, updateNote, type Note } from "@/lib/store";
+import { getNotes, quizNumbers, reviewOrder, updateNote, type Note } from "@/lib/store";
 
 export default function QuizPage() {
   const [queue, setQueue] = useState<Note[] | null>(null);
@@ -13,7 +13,7 @@ export default function QuizPage() {
 
   useEffect(() => setQueue(reviewOrder(getNotes()).slice(0, 5)), []);
   const note = queue?.[idx];
-  const sentences = useMemo(() => (note ? makeQuiz(note.result.keyNumbers) : []), [note]);
+  const sentences = useMemo(() => (note ? makeQuiz(quizNumbers(note)) : []), [note]);
   const blanks = sentences.flat().filter((s) => s.kind === "blank");
 
   if (!queue) return <main />;

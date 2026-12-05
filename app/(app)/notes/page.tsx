@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PROVIDERS } from "@/lib/llm";
-import { deleteNote, getNotes, type Note } from "@/lib/store";
+import { deleteNote, getNotes, toggleExcluded, type Note } from "@/lib/store";
 import ResultCard from "../result-card";
 import NotePhotos from "./note-photos";
 
@@ -30,7 +30,15 @@ export default function NotesPage() {
           {open === n.id && (
             <>
               {n.photoIds && n.photoIds.length > 0 && <NotePhotos ids={n.photoIds} />}
-              <ResultCard result={n.result} />
+              <ResultCard
+                result={n.result}
+                by={PROVIDERS[n.provider].label}
+                excluded={n.excluded}
+                onToggleNumber={(i) => {
+                  toggleExcluded(n.id, i);
+                  setNotes(getNotes());
+                }}
+              />
               <button
                 className="btn ghost"
                 onClick={() => {

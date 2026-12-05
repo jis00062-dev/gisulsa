@@ -18,6 +18,8 @@ export type Note = {
   photoIds?: string[];
   provider: Provider;
   result: GradeResult;
+  /** 빈칸 복습에서 뺀 핵심 숫자 (result.keyNumbers의 위치) */
+  excluded?: number[];
   /** 빈칸 id → 틀린 횟수 */
   misses: Record<number, number>;
   lastQuizAt?: string;
@@ -90,7 +92,7 @@ export function reviewOrder(notes: Note[]): Note[] {
     const days = n.lastQuizAt ? (Date.now() - Date.parse(n.lastQuizAt)) / 86_400_000 : 30;
     return miss * 2 + days;
   };
-  return [...notes].filter((n) => n.result.keyNumbers.length > 0).sort((a, b) => score(b) - score(a));
+  return [...notes].filter((n) => quizNumbers(n).length > 0).sort((a, b) => score(b) - score(a));
 }
 
 export type Draft = { question: string; answer: string };
@@ -146,4 +148,22 @@ export async function importBackup(json: string): Promise<number> {
     [...have, ...added].sort((x, y) => y.createdAt.localeCompare(x.createdAt)),
   );
   return added.length;
+}
+
+/** 빈칸 복습에 쓸 숫자 (X로 뺀 것 제외) */
+export function quizNumbers(n: Note) {
+  const ex = new Set(n.excluded ?? []);
+  return n.result.keyNumbers.filter((_, i) => !ex.has(i));
+}
+
+/** 핵심 숫자를 복습에서 빼거나 다시 넣음. 바뀐 노트를 돌려줌. */
+export function toggleExcluded(noteId: string, index: number): Note | undefined {
+  const note = getNotes().find((n) => n.id === noteId);
+  if (!note) return;
+  const ex = new Set(note.excluded ?? []);
+  if (ex.has(index)) ex.delete(index);
+  else ex.add(index);
+  const next = { ...note, excluded: [...ex].sort((a, b) => a - b), misses: {} };
+  updateNote(next);
+  return next;
 }

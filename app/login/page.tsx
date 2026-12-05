@@ -48,7 +48,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <h2 className="section-title">채점 결과 예시</h2>
         <div className="demo">
           <div className="demo-q">문제 · 콘크리트 압축강도 시험의 공시체 규격과 양생 조건을 설명하시오.</div>
-          <ResultCard result={SAMPLE} />
+          <ResultCard result={SAMPLE} by="Gemini" />
         </div>
       </section>
 
