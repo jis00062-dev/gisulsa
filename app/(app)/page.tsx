@@ -168,7 +168,7 @@ export default function GradePage() {
         style={{ minHeight: 90 }}
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
-        placeholder="예: 콘크리트 압축강도 시험의 공시체 규격과 양생 조건을 설명하시오."
+        placeholder={qtype === "short" ? "예: 엑스트라도즈교" : "예: 댐의 필터재의 조건과 역할에 대하여 서술하시오."}
       />
       <div className="card">
         <h2>필기 답안 사진</h2>
