@@ -119,8 +119,13 @@ export default function GradePage() {
             const next = toggleExcluded(phase.note.id, i);
             if (next) setPhase({ kind: "done", note: next });
           }}
+          excludedConcepts={phase.note.excludedConcepts}
+          onToggleConcept={(i) => {
+            const next = toggleExcluded(phase.note.id, i, "concept");
+            if (next) setPhase({ kind: "done", note: next });
+          }}
         />
-        <p className="muted">사진과 결과를 이 폰의 내 노트에 저장했어요. 핵심 숫자는 숫자 복습에 나옵니다.</p>
+        <p className="muted">사진과 결과를 이 폰의 내 노트에 저장했어요. 숫자와 주요 개념은 복습에 나옵니다.</p>
         <div className="row">
           <button className="btn ghost" onClick={reset}>
             새 문제 채점

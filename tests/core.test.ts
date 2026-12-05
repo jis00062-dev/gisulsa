@@ -94,3 +94,22 @@ describe("scan filter", () => {
     expect([...b].every((v) => Math.abs(v - 50) < 1e-6)).toBe(true);
   });
 });
+
+import { isShortAnswerCorrect } from "../lib/quiz";
+
+describe("concepts", () => {
+  it("parses concepts and drops empty ones", () => {
+    const r = parseResult('```json\n{"score": 10, "key_numbers": [], "concepts": [{"question": "표준 양생은?", "answer": "수중양생"}, {"question": "", "answer": "x"}]}\n```');
+    expect(r?.concepts).toEqual([{ question: "표준 양생은?", answer: "수중양생" }]);
+  });
+  it("old results without concepts parse to an empty list", () => {
+    expect(parseResult('{"score": 10}')?.concepts).toEqual([]);
+  });
+  it("short answers ignore spacing, punctuation and bracketed notes", () => {
+    expect(isShortAnswerCorrect("수중 양생", "수중양생")).toBe(true);
+    expect(isShortAnswerCorrect("슬럼프 시험", "슬럼프시험(KS F 2402)")).toBe(true);
+    expect(isShortAnswerCorrect("Slump", "slump")).toBe(true);
+    expect(isShortAnswerCorrect("기중양생", "수중양생")).toBe(false);
+    expect(isShortAnswerCorrect("", "수중양생")).toBe(false);
+  });
+});

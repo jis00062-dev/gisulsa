@@ -41,3 +41,13 @@ export function isCorrect(input: string, answer: string): boolean {
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+/** 단답형 채점: 공백·문장부호·대소문자 무시, 괄호 속 보충 설명은 없어도 정답 */
+export function isShortAnswerCorrect(input: string, answer: string): boolean {
+  const norm = (x: string) => x.toLowerCase().replace(/[\s.,·・\-_/'"“”‘’()[\]{}]/g, "");
+  const a = norm(input);
+  if (!a) return false;
+  const full = norm(answer);
+  const core = norm(answer.replace(/\(.*?\)/g, ""));
+  return a === full || a === core;
+}

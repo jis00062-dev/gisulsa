@@ -9,6 +9,10 @@ const SAMPLE: GradeResult = {
     { value: "150", unit: "mm", sentence: "원주형 공시체는 지름 150mm를 표준으로 한다." },
     { value: "28", unit: "일", sentence: "재령 28일 강도를 기준으로 한다." },
   ],
+  concepts: [
+    { question: "콘크리트 압축강도 시험의 표준 양생 방법은?", answer: "수중양생" },
+    { question: "압축강도 판정의 기준이 되는 재령은?", answer: "표준 재령(28일)" },
+  ],
   transcript: "",
 };
 

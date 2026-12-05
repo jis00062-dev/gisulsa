@@ -38,6 +38,11 @@ export default function NotesPage() {
                   toggleExcluded(n.id, i);
                   setNotes(getNotes());
                 }}
+                excludedConcepts={n.excludedConcepts}
+                onToggleConcept={(i) => {
+                  toggleExcluded(n.id, i, "concept");
+                  setNotes(getNotes());
+                }}
               />
               <button
                 className="btn ghost"
