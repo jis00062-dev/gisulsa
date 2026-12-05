@@ -106,7 +106,7 @@ export default function QuizPage() {
             <b>중요 문제 복습하기</b>
             <small>
               {importantCount > 0
-                ? `별표한 숫자·개념 ${importantCount}개만 풉니다.`
+                ? "별표한 숫자·개념만 풉니다."
                 : "채점 결과나 내 노트에서 숫자·개념 옆 별표를 누르면 여기에 나옵니다."}
             </small>
           </span>
