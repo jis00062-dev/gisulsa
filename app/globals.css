@@ -117,3 +117,13 @@ nav.tabs { z-index: 10; max-width: 560px; margin: 0 auto; }
 .blind-inner { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 0 16px; }
 .blind-body[data-open="true"] .blind-inner { padding-bottom: 16px; }
 @media (prefers-reduced-motion: reduce) { .blind-body, .blind-plus { transition: none; } }
+.blind-title { display: inline-flex; align-items: center; gap: 6px; }
+.point.good .blind-title { color: var(--accent-dark); }
+.point.low .blind-title { color: var(--warn); }
+.followup h2 { margin: 0; }
+.qa { display: flex; flex-direction: column; gap: 8px; }
+.qa-q { margin: 0; align-self: flex-end; max-width: 88%; background: var(--accent); color: #fff; padding: 10px 12px; border-radius: 14px 14px 4px 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+.qa-a { margin: 0; align-self: flex-start; max-width: 94%; background: var(--accent-bg); color: var(--ink); padding: 10px 12px; border-radius: 14px 14px 14px 4px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.note-head { display: flex; gap: 8px; align-items: flex-start; }
+.note-del { all: unset; flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: var(--sub); cursor: pointer; }
+.note-del:hover, .note-del:focus-visible { color: var(--warn); background: var(--warn-bg); }

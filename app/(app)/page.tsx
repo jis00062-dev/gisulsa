@@ -8,6 +8,7 @@ import { buildPrompt } from "@/lib/prompt";
 import { addNote, getDraft, getSettings, requestPersist, saveDraft, toggleExcluded, type Note, type Settings } from "@/lib/store";
 import { scanDataUrl } from "@/lib/scan";
 import ResultCard from "./result-card";
+import FollowUp from "./followup";
 
 const MAX_PHOTOS = 4;
 
@@ -125,6 +126,7 @@ export default function GradePage() {
             if (next) setPhase({ kind: "done", note: next });
           }}
         />
+        <FollowUp note={phase.note} onChange={(note) => setPhase({ kind: "done", note })} />
         <p className="muted">사진과 결과를 이 폰의 내 노트에 저장했어요. 숫자와 주요 개념은 복습에 나옵니다.</p>
         <div className="row">
           <button className="btn ghost" onClick={reset}>

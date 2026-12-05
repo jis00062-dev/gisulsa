@@ -120,3 +120,39 @@ export function isComplexFormula(answer: string): boolean {
 export function isHardToType(answer: string): boolean {
   return !/^[\x20-\x7E\uAC00-\uD7A3\u3131-\u318E\u4E00-\u9FFF·\s]*$/.test(answer);
 }
+
+/** 채점 결과를 보고 하는 추가 질문 프롬프트. 답안은 사진 대신 읽어 둔 transcript로 전달. */
+export function buildFollowupPrompt(input: {
+  field: string;
+  question: string;
+  result: GradeResult;
+  history: { q: string; a: string }[];
+  ask: string;
+}): string {
+  const field = input.field.trim() || "해당 종목";
+  const r = input.result;
+  const hist = input.history
+    .slice(-4)
+    .map((h) => `수험생: ${h.q}\n채점위원: ${h.a}`)
+    .join("\n\n");
+  return `당신은 ${field} 기술사 시험 채점위원입니다. 방금 아래 답안을 채점했고, 수험생이 추가로 질문합니다.
+
+[문제]
+${input.question.trim()}
+
+[수험생 답안 (사진에서 읽은 내용)]
+${r.transcript || "(읽은 내용 없음)"}
+
+[채점 결과]
+점수: ${r.score}/25
+잘한 점: ${r.strengths.join(" / ")}
+보완점: ${r.improvements.join(" / ")}
+${hist ? `\n[앞선 질문과 답변]\n${hist}\n` : ""}
+[질문]
+${input.ask.trim()}
+
+답변 규칙:
+- 한국어로, 휴대폰에서 읽기 좋게 짧은 문단이나 목록으로 답하세요. 마크다운 표, 굵은 글씨 기호(**), JSON은 쓰지 마세요.
+- 법령 조항, 기준값, 수치는 확실할 때만 쓰고, 확실하지 않으면 "확인이 필요하다"고 분명히 말하세요. 없는 법령이나 수치를 지어내지 마세요.
+- 기술사 답안에 바로 쓸 수 있는 표현이면 예시 문장을 함께 주세요.`;
+}

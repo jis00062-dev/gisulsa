@@ -141,3 +141,18 @@ describe("simple formulas only", () => {
     expect(r?.concepts.map((c) => c.answer)).toEqual(["응력 = P/A"]);
   });
 });
+
+import { buildFollowupPrompt } from "../lib/prompt";
+
+describe("follow-up prompt", () => {
+  it("includes question, transcript, result, history and the new ask", () => {
+    const p = buildFollowupPrompt({
+      field: "토목시공",
+      question: "콘크리트 양생",
+      result: { score: 14, strengths: ["구성 좋음"], improvements: ["온도 기준 빠짐"], keyNumbers: [], concepts: [], transcript: "습윤양생 설명" },
+      history: [{ q: "앞 질문", a: "앞 답변" }],
+      ask: "온도 기준은?",
+    });
+    for (const s of ["토목시공", "콘크리트 양생", "습윤양생 설명", "14/25", "온도 기준 빠짐", "앞 질문", "온도 기준은?", "지어내지"]) expect(p).toContain(s);
+  });
+});
