@@ -1,6 +1,6 @@
 "use client";
 
-import type { GradeResult } from "./prompt";
+import type { GradeResult, QType } from "./prompt";
 import type { Provider } from "./llm";
 import { DEFAULT_MODELS } from "./llm";
 import { isComplexFormula, isHardToType } from "./prompt";
@@ -112,7 +112,7 @@ export function reviewOrder(notes: Note[]): Note[] {
   return [...notes].filter((n) => quizNumbers(n).length + quizConcepts(n).length > 0).sort((a, b) => score(b) - score(a));
 }
 
-export type Draft = { question: string; answer: string };
+export type Draft = { question: string; answer: string; qtype?: QType };
 
 export function getDraft(): Draft {
   return read<Draft>(DRAFT, { question: "", answer: "" });

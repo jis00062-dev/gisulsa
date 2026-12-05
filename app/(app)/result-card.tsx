@@ -3,19 +3,19 @@
 import { useState } from "react";
 import type { GradeResult } from "@/lib/prompt";
 
-// 기술사 합격 기준(평균 60점)을 25점 만점으로 환산하면 15점.
-export function grade(score: number): { label: string; tone: "good" | "ok" | "low" } {
-  if (score >= 18) return { label: "우수", tone: "good" };
-  if (score >= 15) return { label: "합격권", tone: "ok" };
+// 기술사 합격 기준은 평균 60점. 25점 만점이면 15점, 10점 만점이면 6점.
+export function grade(score: number, max = 25): { label: string; tone: "good" | "ok" | "low" } {
+  if (score >= max * 0.72) return { label: "우수", tone: "good" };
+  if (score >= max * 0.6) return { label: "합격권", tone: "ok" };
   return { label: "보완 필요", tone: "low" };
 }
 
-function Gauge({ score }: { score: number }) {
+function Gauge({ score, max }: { score: number; max: number }) {
   const r = 44;
   const c = 2 * Math.PI * r;
-  const ratio = Math.max(0, Math.min(1, score / 25));
+  const ratio = Math.max(0, Math.min(1, score / max));
   return (
-    <svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label={`25점 만점에 ${score}점`}>
+    <svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label={`${max}점 만점에 ${score}점`}>
       <circle cx="56" cy="56" r={r} fill="none" stroke="var(--line)" strokeWidth="10" />
       <circle
         cx="56"
@@ -32,7 +32,7 @@ function Gauge({ score }: { score: number }) {
         {score}
       </text>
       <text x="56" y="82" textAnchor="middle" fontSize="12" fill="var(--sub)">
-        / 25
+        / {max}
       </text>
     </svg>
   );
@@ -102,7 +102,9 @@ function Blind({
 }
 
 export default function ResultCard({ result, by, excluded = [], onToggleNumber, excludedConcepts = [], onToggleConcept }: Props) {
-  const g = grade(result.score);
+  const max = result.max ?? 25;
+  const g = grade(result.score, max);
+  const type = max === 10 ? "단답형" : "서술형";
   const ex = new Set(excluded);
   const exC = new Set(excludedConcepts);
   const concepts = result.concepts ?? [];
@@ -110,10 +112,10 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
   return (
     <>
       <div className="card score-card">
-        <Gauge score={result.score} />
+        <Gauge score={result.score} max={max} />
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <span className={`badge ${g.tone}`}>{g.label}</span>
-          <span className="muted">{by ? `${by} 채점 · ` : "AI 채점 · "}참고 합격선 15점(60%)</span>
+          <span className="muted">{`${by ? `${by} 채점` : "AI 채점"} · ${type} ${max}점 만점 · 참고 합격선 ${Math.round(max * 0.6)}점(60%)`}</span>
           <span className="muted">
             잘한 점 {result.strengths.length} · 보완점 {result.improvements.length} · 숫자 {result.keyNumbers.length} · 개념 {concepts.length}
           </span>

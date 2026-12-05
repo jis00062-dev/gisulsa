@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <br />
           사진 한 장으로 채점
         </h1>
-        <p>답안지를 찍으면 내 Gemini나 ChatGPT가 25점 만점으로 채점해요. 꼭 외울 숫자는 빈칸 퀴즈로 다시 나와요.</p>
+        <p>답안지를 찍으면 내 Gemini나 ChatGPT가 단답형 10점, 서술형 25점 만점으로 채점해요. 꼭 외울 숫자는 빈칸 퀴즈로 다시 나와요.</p>
         <a className="btn" href="#start">
           코드로 시작하기
         </a>

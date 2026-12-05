@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { compressImage, savePhoto } from "@/lib/images";
 import { PROVIDERS } from "@/lib/llm";
-import { buildPrompt } from "@/lib/prompt";
+import { buildPrompt, QTYPES, type QType } from "@/lib/prompt";
 import { addNote, getDraft, getSettings, requestPersist, saveDraft, toggleExcluded, type Note, type Settings } from "@/lib/store";
 import { scanDataUrl } from "@/lib/scan";
 import ResultCard from "./result-card";
@@ -22,6 +22,7 @@ type Phase =
 export default function GradePage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [question, setQuestion] = useState("");
+  const [qtype, setQtype] = useState<QType>("essay");
   // orig: 줄인 원본, scan: 스캔 보정본
   const [photos, setPhotos] = useState<{ orig: string; scan: string }[]>([]);
   const [useScan, setUseScan] = useState(true);
@@ -32,12 +33,14 @@ export default function GradePage() {
 
   useEffect(() => {
     setSettings(getSettings());
-    setQuestion(getDraft().question);
+    const d = getDraft();
+    setQuestion(d.question);
+    if (d.qtype) setQtype(d.qtype);
   }, []);
 
   useEffect(() => {
-    if (settings) saveDraft({ question, answer: "" });
-  }, [question, settings]);
+    if (settings) saveDraft({ question, answer: "", qtype });
+  }, [question, qtype, settings]);
 
   if (!settings) return <main />;
 
@@ -80,13 +83,13 @@ export default function GradePage() {
   async function grade() {
     if (!settings) return;
     setPhase({ kind: "loading" });
-    const prompt = buildPrompt({ field: settings.field, question, photoCount: photos.length });
+    const prompt = buildPrompt({ field: settings.field, question, photoCount: photos.length, qtype });
     const images = photos.map((p) => (useScan ? p.scan : p.orig));
     try {
       const res = await fetch("/api/grade", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ provider: settings.provider, key: settings.apiKey, model: settings.model, prompt, images }),
+        body: JSON.stringify({ provider: settings.provider, key: settings.apiKey, model: settings.model, prompt, images, max: QTYPES[qtype].max }),
       });
       const data = await res.json().catch(() => ({ error: res.status === 413 ? "사진 용량이 너무 커요. 장수를 줄여 주세요." : "채점에 실패했어요." }));
       if (!res.ok) return setPhase({ kind: "error", message: data.error ?? "채점에 실패했어요." });
@@ -95,7 +98,7 @@ export default function GradePage() {
       for (const p of images) photoIds.push(await savePhoto(p));
       const note = addNote({ field: settings.field, question, photoIds, provider: settings.provider, result: data.result });
       void requestPersist();
-      saveDraft({ question: "", answer: "" });
+      saveDraft({ question: "", answer: "", qtype });
       setPhase({ kind: "done", note });
     } catch {
       setPhase({ kind: "error", message: "네트워크 연결을 확인해 주세요." });
@@ -147,6 +150,13 @@ export default function GradePage() {
         <Link href="/settings" className="chip">
           {provider.label} 연결됨
         </Link>
+      </div>
+      <div className="seg" role="group" aria-label="문제 유형">
+        {(Object.keys(QTYPES) as QType[]).map((t) => (
+          <button key={t} aria-pressed={qtype === t} onClick={() => setQtype(t)}>
+            {QTYPES[t].label} <small>{QTYPES[t].max}점</small>
+          </button>
+        ))}
       </div>
       <label htmlFor="q">문제</label>
       <textarea

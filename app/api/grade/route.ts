@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "로그인이 필요해요." }, { status: 401 });
   }
   const body = (await req.json().catch(() => null)) as
-    | { provider?: Provider; key?: string; model?: string; prompt?: string; images?: string[] }
+    | { provider?: Provider; key?: string; model?: string; prompt?: string; images?: string[]; max?: number }
     | null;
   if (!body?.key || !body.prompt || !body.model || (body.provider !== "gemini" && body.provider !== "chatgpt")) {
     return NextResponse.json({ error: "요청 형식이 잘못됐어요." }, { status: 400 });
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   }
   try {
     const text = await callApi(body.provider, body.key, body.model, body.prompt, images);
-    return NextResponse.json({ text, result: parseResult(text) });
+    return NextResponse.json({ text, result: parseResult(text, body.max === 10 ? 10 : 25) });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const status = /\b(401|403)\b|API_KEY_INVALID|invalid_api_key/.test(msg) ? 401 : 502;

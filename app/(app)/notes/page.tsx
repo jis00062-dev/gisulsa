@@ -48,7 +48,7 @@ export default function NotesPage() {
             >
               <span className="muted">
                 {new Date(n.createdAt).toLocaleDateString("ko-KR")} ·{" "}
-                {PROVIDERS[n.provider].label} · {n.result.score}/25점
+                {PROVIDERS[n.provider].label} · {(n.result.max ?? 25) === 10 ? "단답형" : "서술형"} · {n.result.score}/{n.result.max ?? 25}점
               </span>
               <span style={{ fontWeight: 500, lineHeight: 1.5 }}>
                 {n.question}
