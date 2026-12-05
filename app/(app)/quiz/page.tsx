@@ -40,7 +40,7 @@ export default function QuizPage() {
       <main>
         <button className="back-link" onClick={back}>‹ 복습 코너</button>
         <h1>선택 문제 복습하기</h1>
-        <p className="muted">복습할 문제를 고르세요.</p>
+        <p className="muted">복습할 문제를 선택하십시오.</p>
         <div className="pick-list">
           {notes.map((n) => {
             const c = quizCount(n);
@@ -76,7 +76,7 @@ export default function QuizPage() {
     return (
       <main>
         <h1>복습</h1>
-        <p className="muted">채점한 문제가 생기면 숫자 빈칸과 주요 개념 단답형 문제가 나와요.</p>
+        <p className="muted">채점한 문제가 쌓이면 핵심 수치와 핵심 개념을 점검하는 문제가 이곳에 준비됩니다.</p>
         <Link className="btn" href="/">채점하러 가기</Link>
       </main>
     );
@@ -142,7 +142,7 @@ function QuizRun({ session, onExit, onAgain }: { session: Session; onExit: () =>
         {queue.length === 0 ? (
           <p className="muted">복습할 문제가 없습니다.</p>
         ) : (
-          <div className="card blue"><h2>복습 끝!</h2><p className="muted">{queue.length}문제를 모두 풀었습니다.</p></div>
+          <div className="card blue"><h2>복습을 마쳤습니다</h2><p className="muted">{queue.length}문제를 모두 점검했습니다. 반복할수록 답안에 정확한 수치가 남습니다.</p></div>
         )}
         <div className="row">
           <button className="btn ghost" onClick={onExit}>복습 코너로</button>
@@ -197,16 +197,17 @@ function QuizRun({ session, onExit, onAgain }: { session: Session; onExit: () =>
       <button className="back-link" onClick={onExit}>‹ 복습 코너</button>
       <h1>{title}</h1>
       <p className="muted">
-        {idx + 1} / {queue.length} · 숫자 {blanks.length}칸 · 단답형 {concepts.length}문제
+        {idx + 1} / {queue.length} · 핵심 수치 {blanks.length}개 · 핵심 개념 {concepts.length}문항
       </p>
       <div className="card">
-        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent)" }}>{note.question}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--sub)", display: "block", marginBottom: 4 }}>출제 문제</span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: "var(--accent)" }}>{note.question}</span>
       </div>
 
       {sentences.length > 0 && (
         <div className="card">
-          <h2>숫자 빈칸</h2>
-          <p className="muted" style={{ marginTop: -4 }}>빈칸에 들어갈 숫자를 입력하세요.</p>
+          <h2>핵심 수치 점검</h2>
+          <p className="muted" style={{ marginTop: -4 }}>답안의 정확도를 좌우하는 기준 수치입니다. 빈칸에 들어갈 값을 입력하십시오.</p>
           {sentences.map((segs, i) => {
             const bs = segs.flatMap((x) => (x.kind === "blank" ? [x] : []));
             const wrong = checked ? bs.filter((b) => !numOk(b.id, b.answer)) : [];
@@ -237,7 +238,7 @@ function QuizRun({ session, onExit, onAgain }: { session: Session; onExit: () =>
                   </p>
                   {wrong.length > 0 && (
                     <p className="fill-answer">
-                      정답 {wrong.map((w) => <b key={w.id}>{w.answer}</b>)}
+                      기준값 {wrong.map((w) => <b key={w.id}>{w.answer}</b>)}
                     </p>
                   )}
                 </div>
@@ -249,7 +250,7 @@ function QuizRun({ session, onExit, onAgain }: { session: Session; onExit: () =>
 
       {concepts.length > 0 && (
         <div className="card">
-          <h2>주요 개념 단답형</h2>
+          <h2>핵심 개념 점검</h2>
           {concepts.map((c) => {
             const key = CONCEPT_BASE + c.i;
             const ok = conOk(c.i, c.answer);
@@ -261,13 +262,13 @@ function QuizRun({ session, onExit, onAgain }: { session: Session; onExit: () =>
                   className={checked ? (ok ? "ok" : "no") : ""}
                   value={inputs[key] ?? ""}
                   onChange={(e) => { setInputs({ ...inputs, [key]: e.target.value }); setChecked(false); }}
-                  placeholder="짧게 답하기"
+                  placeholder="핵심어로 답하십시오"
                 />
                 {checked && !ok && (
                   <>
-                    <p className="muted">정답: <b style={{ color: "var(--ink)" }}>{c.answer}</b></p>
+                    <p className="muted">모범 답안 <b style={{ color: "var(--ink)" }}>{c.answer}</b></p>
                     {(inputs[key] ?? "").trim() && (
-                      <button className="fix" onClick={() => markRight(c.i)}>같은 뜻이에요, 맞은 걸로</button>
+                      <button className="fix" onClick={() => markRight(c.i)}>같은 의미로 답했습니다</button>
                     )}
                   </>
                 )}
@@ -278,11 +279,11 @@ function QuizRun({ session, onExit, onAgain }: { session: Session; onExit: () =>
       )}
 
       {checked && (
-        <div className="card">{wrongCount === 0 ? `${total}문제 모두 정답이에요.` : `${total}문제 중 ${wrongCount}개 틀렸어요.`}</div>
+        <div className="card">{wrongCount === 0 ? `${total}문항 모두 정확히 기억하고 있습니다.` : `${total}문항 중 ${total - wrongCount}문항을 맞혔습니다. 표시된 기준값을 다시 확인하십시오.`}</div>
       )}
       <div className="row">
         <button className="btn ghost" onClick={reset}>다시 풀기</button>
-        {checked ? <button className="btn" onClick={next}>{idx + 1 < queue.length ? "다음 문제" : "끝내기"}</button> : <button className="btn" onClick={check}>정답 확인</button>}
+        {checked ? <button className="btn" onClick={next}>{idx + 1 < queue.length ? "다음 문제" : "복습 마치기"}</button> : <button className="btn" onClick={check}>정답 확인</button>}
       </div>
     </main>
   );
