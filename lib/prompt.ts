@@ -1,10 +1,14 @@
 export type KeyNumber = { value: string; unit: string; sentence: string };
 
+/** 단답형으로 물을 수 있는 주요 개념 */
+export type Concept = { question: string; answer: string };
+
 export type GradeResult = {
   score: number;
   strengths: string[];
   improvements: string[];
   keyNumbers: KeyNumber[];
+  concepts: Concept[];
   /** 사진에서 읽은 답안 내용 */
   transcript: string;
 };
@@ -33,9 +37,11 @@ ${input.photoCount ? `첨부한 사진 ${input.photoCount}장이 수험생이 �
 마지막에 반드시 아래 형식의 JSON 블록을 출력하세요. 다른 설명 없이 \`\`\`json 으로 시작하세요.
 \`\`\`json
 {"score": 0, "transcript": "답안 내용을 글로 옮긴 것", "strengths": ["..."], "improvements": ["..."],
- "key_numbers": [{"value": "150", "unit": "mm", "sentence": "원주형 공시체는 지름 150mm를 표준으로 한다."}]}
+ "key_numbers": [{"value": "150", "unit": "mm", "sentence": "원주형 공시체는 지름 150mm를 표준으로 한다."}],
+ "concepts": [{"question": "콘크리트 압축강도 시험의 표준 양생 방법은?", "answer": "수중양생"}]}
 \`\`\`
-key_numbers에는 이 문제에서 외워야 할 숫자를 모범 답안 문장과 함께 5~10개 넣으세요. value는 숫자만, sentence에는 value가 그대로 들어가야 합니다.`;
+key_numbers에는 이 문제에서 외워야 할 숫자를 모범 답안 문장과 함께 5~10개 넣으세요. value는 숫자만, sentence에는 value가 그대로 들어가야 합니다.
+concepts에는 숫자가 아닌 주요 개념(용어, 정의, 원리, 방법, 분류)을 단답형 문제로 5~10개 넣으세요. answer는 한두 단어나 짧은 구절로, 시험 답안에 그대로 쓸 수 있는 표현으로 쓰세요.`;
 }
 
 /** LLM 답변 전체에서 마지막 JSON 블록을 찾아 채점 결과로 바꿉니다. 못 찾으면 null. */
@@ -68,6 +74,11 @@ export function parseResult(text: string): GradeResult | null {
         improvements: toStrings(obj.improvements),
         keyNumbers: nums,
         transcript: typeof obj.transcript === "string" ? obj.transcript : "",
+        concepts: Array.isArray(obj.concepts)
+          ? obj.concepts
+              .map((c: Record<string, unknown>) => ({ question: String(c?.question ?? "").trim(), answer: String(c?.answer ?? "").trim() }))
+              .filter((c: Concept) => c.question && c.answer)
+          : [],
       };
     } catch {
       // 다음 후보 시도

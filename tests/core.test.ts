@@ -70,3 +70,46 @@ describe("photo answers", () => {
     expect(r?.transcript).toBe("공시체 150mm");
   });
 });
+
+import { scanGray, boxBlur } from "../lib/scan";
+
+describe("scan filter", () => {
+  it("whitens shaded paper and keeps ink dark", () => {
+    // 200x200: left half lit paper (200), right half shadowed paper (100), one ink stroke (row 100) across
+    const w = 200, h = 200;
+    const g = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const paper = x < 100 ? 200 : 100;
+      g[y * w + x] = y === 100 ? paper * 0.3 : paper;
+    }
+    const out = scanGray(g, w, h);
+    const at = (x: number, y: number) => out[y * w + x];
+    expect(at(30, 30)).toBeGreaterThan(230); // lit paper → white
+    expect(at(170, 30)).toBeGreaterThan(230); // shadowed paper → white too
+    expect(at(30, 100)).toBeLessThan(80); // ink stays dark
+    expect(at(170, 100)).toBeLessThan(80);
+  });
+  it("box blur of a flat image is flat", () => {
+    const b = boxBlur(new Float32Array(16).fill(50), 4, 4, 2);
+    expect([...b].every((v) => Math.abs(v - 50) < 1e-6)).toBe(true);
+  });
+});
+
+import { isShortAnswerCorrect } from "../lib/quiz";
+
+describe("concepts", () => {
+  it("parses concepts and drops empty ones", () => {
+    const r = parseResult('```json\n{"score": 10, "key_numbers": [], "concepts": [{"question": "표준 양생은?", "answer": "수중양생"}, {"question": "", "answer": "x"}]}\n```');
+    expect(r?.concepts).toEqual([{ question: "표준 양생은?", answer: "수중양생" }]);
+  });
+  it("old results without concepts parse to an empty list", () => {
+    expect(parseResult('{"score": 10}')?.concepts).toEqual([]);
+  });
+  it("short answers ignore spacing, punctuation and bracketed notes", () => {
+    expect(isShortAnswerCorrect("수중 양생", "수중양생")).toBe(true);
+    expect(isShortAnswerCorrect("슬럼프 시험", "슬럼프시험(KS F 2402)")).toBe(true);
+    expect(isShortAnswerCorrect("Slump", "slump")).toBe(true);
+    expect(isShortAnswerCorrect("기중양생", "수중양생")).toBe(false);
+    expect(isShortAnswerCorrect("", "수중양생")).toBe(false);
+  });
+});
