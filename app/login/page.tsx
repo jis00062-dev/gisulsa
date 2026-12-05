@@ -14,7 +14,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <form method="post" action="/api/login" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <label htmlFor="code">접근 코드</label>
         <input id="code" name="code" placeholder="PE-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" required />
-        {error && <p className="warn">코드가 맞지 않아요. 다시 확인해 주세요.</p>}
+        {error === "config" && <p className="warn">아직 판매 코드가 설정되지 않았어요. 판매자에게 문의해 주세요.</p>}
+        {error && error !== "config" && <p className="warn">코드가 맞지 않아요. 다시 확인해 주세요.</p>}
         <button className="btn" type="submit">
           시작하기
         </button>
