@@ -136,4 +136,3 @@ nav.tabs { z-index: 10; max-width: 560px; margin: 0 auto; }
 .legal h2 { font-size: 16px; margin: 8px 0 0; }
 .legal p, .legal ul { margin: 0; }
 .legal ul { padding-left: 20px; }
-.legal .draft { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-size: 13px; }

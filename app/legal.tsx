@@ -9,7 +9,6 @@ export const SELLER = {
   effective: "[시행일 YYYY-MM-DD]",
 };
 
-export const DRAFT_NOTE = "이 문서는 초안이에요. 판매 전에 판매자 정보를 채우고 법률 전문가의 검토를 받아야 해요.";
 
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -18,7 +17,6 @@ export function LegalPage({ title, children }: { title: string; children: React.
         ← 처음으로
       </a>
       <h1>{title}</h1>
-      <p className="draft">{DRAFT_NOTE}</p>
       {children}
       <p className="muted">
         {SELLER.name} · 대표 {SELLER.ceo} · 사업자등록번호 {SELLER.bizNo} · 통신판매업 {SELLER.mailOrderNo} · {SELLER.contact}

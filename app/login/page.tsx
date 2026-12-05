@@ -108,7 +108,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             시작하기
           </button>
         </form>
-        <p className="muted">한 코드는 기기 {maxDevices()}대까지 쓸 수 있어요. 기기를 바꾸면 판매자에게 초기화를 요청하세요.</p>
+        <p className="muted">코드 1개당 최대 {maxDevices()}대의 기기에서 이용할 수 있습니다. 기기를 변경한 경우 판매자에게 초기화를 요청하시기 바랍니다.</p>
       </section>
       <footer className="legal-links">
         <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a>
