@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PROVIDERS } from "@/lib/llm";
 import { deleteNote, getNotes, type Note } from "@/lib/store";
 import ResultCard from "../result-card";
+import NotePhotos from "./note-photos";
 
 export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -28,6 +29,7 @@ export default function NotesPage() {
           </button>
           {open === n.id && (
             <>
+              {n.photoIds && n.photoIds.length > 0 && <NotePhotos ids={n.photoIds} />}
               <ResultCard result={n.result} />
               <button
                 className="btn ghost"

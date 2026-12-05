@@ -3,6 +3,7 @@
 import type { GradeResult } from "./prompt";
 import type { Provider } from "./llm";
 import { DEFAULT_MODELS } from "./llm";
+import { deletePhoto, getPhoto, savePhoto } from "./images";
 
 // 노트와 설정은 구매자 기기(localStorage)에만 저장. 서버에는 아무것도 저장하지 않음.
 
@@ -11,7 +12,10 @@ export type Note = {
   createdAt: string;
   field: string;
   question: string;
-  answer: string;
+  /** 예전 노트(직접 입력)만 있음. 새 노트는 transcript 사용 */
+  answer?: string;
+  /** IndexedDB에 저장된 답안 사진 id */
+  photoIds?: string[];
   provider: Provider;
   result: GradeResult;
   /** 빈칸 id → 틀린 횟수 */
@@ -72,6 +76,7 @@ export function updateNote(note: Note) {
 }
 
 export function deleteNote(id: string) {
+  for (const pid of getNotes().find((n) => n.id === id)?.photoIds ?? []) void deletePhoto(pid).catch(() => {});
   write(
     NOTES,
     getNotes().filter((n) => n.id !== id),
@@ -107,20 +112,35 @@ export async function requestPersist(): Promise<boolean> {
   }
 }
 
-export type Backup = { app: "gisulsa"; version: 1; exportedAt: string; notes: Note[] };
+export type Backup = { app: "gisulsa"; version: 1; exportedAt: string; notes: Note[]; photos?: Record<string, string> };
 
-export function exportBackup(): string {
-  const b: Backup = { app: "gisulsa", version: 1, exportedAt: new Date().toISOString(), notes: getNotes() };
+export async function exportBackup(): Promise<string> {
+  const notes = getNotes();
+  const photos: Record<string, string> = {};
+  for (const pid of notes.flatMap((n) => n.photoIds ?? [])) {
+    const p = await getPhoto(pid).catch(() => undefined);
+    if (p) photos[pid] = p;
+  }
+  const b: Backup = { app: "gisulsa", version: 1, exportedAt: new Date().toISOString(), notes, photos };
   return JSON.stringify(b);
 }
 
 /** 백업 파일의 노트를 합칩니다. 같은 id는 건너뜀. 추가된 개수를 돌려줌. */
-export function importBackup(json: string): number {
+export async function importBackup(json: string): Promise<number> {
   const b = JSON.parse(json) as Partial<Backup>;
   if (b.app !== "gisulsa" || !Array.isArray(b.notes)) throw new Error("백업 파일이 아니에요.");
   const have = getNotes();
   const ids = new Set(have.map((n) => n.id));
   const added = b.notes.filter((n) => n && typeof n.id === "string" && n.result && !ids.has(n.id));
+  // 사진은 새 id로 저장하고 노트가 새 id를 가리키게 함
+  for (const n of added) {
+    const newIds: string[] = [];
+    for (const pid of n.photoIds ?? []) {
+      const data = b.photos?.[pid];
+      if (data && data.startsWith("data:image/")) newIds.push(await savePhoto(data));
+    }
+    n.photoIds = newIds;
+  }
   write(
     NOTES,
     [...have, ...added].sort((x, y) => y.createdAt.localeCompare(x.createdAt)),

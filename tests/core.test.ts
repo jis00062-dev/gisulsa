@@ -58,3 +58,15 @@ describe("buildPrompt", () => {
     expect(p).toContain("key_numbers");
   });
 });
+
+describe("photo answers", () => {
+  it("prompt tells the LLM to read the photos instead of typed text", () => {
+    const p = buildPrompt({ field: "토목시공", question: "Q", photoCount: 2 });
+    expect(p).toContain("첨부한 사진 2장");
+    expect(p).toContain('"transcript"');
+  });
+  it("parseResult keeps the transcript", () => {
+    const r = parseResult('```json\n{"score": 18, "transcript": "공시체 150mm", "key_numbers": []}\n```');
+    expect(r?.transcript).toBe("공시체 150mm");
+  });
+});

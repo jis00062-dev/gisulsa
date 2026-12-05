@@ -5,9 +5,11 @@ export type GradeResult = {
   strengths: string[];
   improvements: string[];
   keyNumbers: KeyNumber[];
+  /** 사진에서 읽은 답안 내용 */
+  transcript: string;
 };
 
-export function buildPrompt(input: { field: string; question: string; answer: string }): string {
+export function buildPrompt(input: { field: string; question: string; answer?: string; photoCount?: number }): string {
   const field = input.field.trim() || "해당 종목";
   return `당신은 ${field} 기술사 시험 채점위원입니다. 아래 답안을 25점 만점으로 채점하세요.
 
@@ -21,7 +23,7 @@ export function buildPrompt(input: { field: string; question: string; answer: st
 ${input.question.trim()}
 
 [답안]
-${input.answer.trim()}
+${input.photoCount ? `첨부한 사진 ${input.photoCount}장이 수험생이 손으로 쓴 답안입니다. 사진 순서대로 이어서 읽으세요. 도해·표도 채점에 반영하고, 알아볼 수 없는 글씨는 보완점에 적으세요.` : (input.answer ?? "").trim()}
 
 출력:
 - 점수와 한 줄 총평
@@ -30,7 +32,7 @@ ${input.answer.trim()}
 
 마지막에 반드시 아래 형식의 JSON 블록을 출력하세요. 다른 설명 없이 \`\`\`json 으로 시작하세요.
 \`\`\`json
-{"score": 0, "strengths": ["..."], "improvements": ["..."],
+{"score": 0, "transcript": "답안 내용을 글로 옮긴 것", "strengths": ["..."], "improvements": ["..."],
  "key_numbers": [{"value": "150", "unit": "mm", "sentence": "원주형 공시체는 지름 150mm를 표준으로 한다."}]}
 \`\`\`
 key_numbers에는 이 문제에서 외워야 할 숫자를 모범 답안 문장과 함께 5~10개 넣으세요. value는 숫자만, sentence에는 value가 그대로 들어가야 합니다.`;
@@ -65,6 +67,7 @@ export function parseResult(text: string): GradeResult | null {
         strengths: toStrings(obj.strengths),
         improvements: toStrings(obj.improvements),
         keyNumbers: nums,
+        transcript: typeof obj.transcript === "string" ? obj.transcript : "",
       };
     } catch {
       // 다음 후보 시도
