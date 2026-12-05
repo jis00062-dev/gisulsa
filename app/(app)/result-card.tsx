@@ -70,13 +70,26 @@ type Props = {
 const VERIFY =
   "AI가 뽑은 내용이라 법령·기준·숫자가 틀리거나 지어낸 것일 수 있어요. 외우기 전에 교재나 법령 원문으로 꼭 확인하세요.";
 
-function Blind({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+function Blind({
+  title,
+  count,
+  icon,
+  tone,
+  children,
+}: {
+  title: string;
+  count: number;
+  icon?: React.ReactNode;
+  tone?: "good" | "low";
+  children: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const id = `blind-${title}`;
   return (
-    <div className="card blind">
+    <div className={`card blind${tone ? ` point ${tone}` : ""}`}>
       <button className="blind-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        <span>
+        <span className="blind-title">
+          {icon}
           {title} <small>{count}개</small>
         </span>
         <span className="blind-plus" aria-hidden="true">+</span>
@@ -110,20 +123,14 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
         <b>AI 채점 결과예요.</b> 실제 기술사 시험의 채점 결과와 다를 수 있어요.
       </p>
       {result.strengths.length > 0 && (
-        <div className="card point good">
-          <h2>
-            <Check /> 잘한 점
-          </h2>
+        <Blind title="잘한 점" count={result.strengths.length} icon={<Check />} tone="good">
           <ul className="plain">{result.strengths.map((s, i) => <li key={i}>{s}</li>)}</ul>
-        </div>
+        </Blind>
       )}
       {result.improvements.length > 0 && (
-        <div className="card point low">
-          <h2>
-            <Up /> 보완점
-          </h2>
+        <Blind title="보완점" count={result.improvements.length} icon={<Up />} tone="low">
           <ul className="plain">{result.improvements.map((s, i) => <li key={i}>{s}</li>)}</ul>
-        </div>
+        </Blind>
       )}
       {result.keyNumbers.length > 0 && (
         <Blind title="꼭 외울 숫자" count={result.keyNumbers.length}>

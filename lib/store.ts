@@ -8,6 +8,8 @@ import { deletePhoto, getPhoto, savePhoto } from "./images";
 
 // 노트와 설정은 구매자 기기(localStorage)에만 저장. 서버에는 아무것도 저장하지 않음.
 
+export type Followup = { q: string; a: string; at: string };
+
 export type Note = {
   id: string;
   createdAt: string;
@@ -23,6 +25,8 @@ export type Note = {
   excluded?: number[];
   /** 복습에서 뺀 주요 개념 (result.concepts의 위치) */
   excludedConcepts?: number[];
+  /** 결과를 보고 AI에게 한 추가 질문과 답변 */
+  followups?: Followup[];
   /** 빈칸 id → 틀린 횟수 */
   misses: Record<number, number>;
   lastQuizAt?: string;
@@ -86,6 +90,16 @@ export function deleteNote(id: string) {
     NOTES,
     getNotes().filter((n) => n.id !== id),
   );
+}
+
+/** 추가 질문과 답변을 노트에 붙여 저장. 바뀐 노트를 돌려줌. */
+export function addFollowup(noteId: string, q: string, a: string): Note | undefined {
+  let out: Note | undefined;
+  write(
+    NOTES,
+    getNotes().map((n) => (n.id === noteId ? (out = { ...n, followups: [...(n.followups ?? []), { q, a, at: new Date().toISOString() }] }) : n)),
+  );
+  return out;
 }
 
 /** 많이 틀렸고 오래 안 푼 노트부터. */
