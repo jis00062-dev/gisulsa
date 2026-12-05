@@ -3,6 +3,7 @@
 import type { GradeResult } from "./prompt";
 import type { Provider } from "./llm";
 import { DEFAULT_MODELS } from "./llm";
+import { isComplexFormula, isHardToType } from "./prompt";
 import { deletePhoto, getPhoto, savePhoto } from "./images";
 
 // 노트와 설정은 구매자 기기(localStorage)에만 저장. 서버에는 아무것도 저장하지 않음.
@@ -161,7 +162,7 @@ export function quizNumbers(n: Note) {
 /** 복습에 쓸 주요 개념 (원래 위치 i와 함께, X로 뺀 것 제외) */
 export function quizConcepts(n: Note) {
   const ex = new Set(n.excludedConcepts ?? []);
-  return (n.result.concepts ?? []).map((c, i) => ({ ...c, i })).filter((c) => !ex.has(c.i));
+  return (n.result.concepts ?? []).map((c, i) => ({ ...c, i })).filter((c) => !ex.has(c.i) && !isHardToType(c.answer) && !isComplexFormula(c.answer));
 }
 
 /** 핵심 숫자(kind "number") 또는 주요 개념(kind "concept")을 복습에서 빼거나 다시 넣음. */
