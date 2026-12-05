@@ -107,11 +107,11 @@ export async function deviceAllowed(s: Session): Promise<boolean> {
   }
 }
 
-/** 로그인 시도 제한: IP당 1시간에 30번 */
-export async function tooManyAttempts(ip: string): Promise<boolean> {
+/** 시도 제한: 이름(key)별로 1시간에 30번. IP 같은 개인정보는 쓰지 않음 */
+export async function tooManyAttempts(name: string): Promise<boolean> {
   if (!hasRedis()) return false;
   try {
-    const key = `rl:${ip}:${Math.floor(Date.now() / 3_600_000)}`;
+    const key = `rl:${name}:${Math.floor(Date.now() / 3_600_000)}`;
     const [n] = await redis(["INCR", key], ["EXPIRE", key, 3600]);
     return Number(n) > 30;
   } catch {

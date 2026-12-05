@@ -24,7 +24,6 @@ const ERRORS: Record<string, string> = {
   full: "이 코드는 이미 다른 기기에서 쓰고 있어요. 기기를 바꿨다면 판매자에게 초기화를 요청하세요.",
   device: "이 기기의 로그인이 해제됐어요. 코드를 다시 입력해 주세요.",
   blocked: "사용이 중지된 코드예요. 판매자에게 문의해 주세요.",
-  rate: "시도가 너무 많아요. 1시간 뒤에 다시 해 주세요.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -108,7 +107,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             시작하기
           </button>
         </form>
-        <p className="muted">한 코드는 기기 {maxDevices()}대까지 쓸 수 있어요. 기기를 바꾸면 판매자에게 초기화를 요청하세요.</p>
+        <p className="muted">코드 1개당 최대 {maxDevices()}대의 기기에서 이용할 수 있습니다. 기기를 변경한 경우 판매자에게 초기화를 요청하시기 바랍니다.</p>
       </section>
       <footer className="legal-links">
         <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a>

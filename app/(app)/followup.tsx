@@ -51,7 +51,7 @@ export default function FollowUp({ note, onChange }: { note: Note; onChange: (n:
       ))}
       {list.length > 0 && (
         <p className="ai-caution" role="note">
-          AI 답변이라 법령·기준·숫자가 틀리거나 지어낸 것일 수 있어요. 교재나 법령 원문으로 꼭 확인하세요.
+          AI가 작성한 답변으로, 법령·기준·수치에 부정확한 정보가 포함될 수 있습니다. 교재 및 법령 원문으로 반드시 확인하시기 바랍니다.
         </p>
       )}
       <textarea

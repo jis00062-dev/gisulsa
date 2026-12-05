@@ -50,7 +50,7 @@ const Up = () => (
 );
 
 export const DISCLAIMER =
-  "이 결과는 사용자가 연결한 AI(Gemini·ChatGPT)가 일반적인 답안 작성 기준으로 매긴 참고용 점수입니다. 한국산업인력공단의 공식 채점 기준이나 실제 시험 점수·합격 여부와 관련이 없으며, AI는 사실과 다른 내용을 말할 수 있으니 수치와 기준은 반드시 교재·법규로 확인하세요.";
+  "이 결과는 사용자가 연결한 AI(Gemini·ChatGPT)가 일반적인 답안 작성 기준으로 매긴 참고용 점수입니다. 한국산업인력공단의 공식 채점 기준이나 실제 시험 점수·합격 여부와 관련이 없으며, AI가 제시한 내용에는 사실과 다른 정보가 포함될 수 있으므로 수치와 기준은 반드시 교재 및 관계 법령으로 확인하시기 바랍니다.";
 
 type Props = {
   result: GradeResult;
@@ -68,7 +68,7 @@ type Props = {
 
 /** + 버튼을 누르면 아래로 블라인드처럼 내려오며 열리는 칸 */
 const VERIFY =
-  "AI가 뽑은 내용이라 법령·기준·숫자가 틀리거나 지어낸 것일 수 있어요. 외우기 전에 교재나 법령 원문으로 꼭 확인하세요.";
+  "AI가 추출한 내용으로, 법령·기준·수치에 부정확한 정보가 포함될 수 있습니다. 학습 전에 교재 및 법령 원문으로 반드시 확인하시기 바랍니다.";
 
 function Blind({
   title,
@@ -122,7 +122,7 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
         </div>
       </div>
       <p className="ai-notice" role="note">
-        <b>AI 채점 결과예요.</b> 실제 기술사 시험의 채점 결과와 다를 수 있어요.
+        <b>AI 채점 결과입니다.</b> 실제 기술사 시험의 채점 결과와 다를 수 있습니다.
       </p>
       {result.strengths.length > 0 && (
         <Blind title="잘한 점" count={result.strengths.length} icon={<Check />} tone="good">
