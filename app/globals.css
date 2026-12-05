@@ -105,6 +105,7 @@ nav.tabs { z-index: 10; max-width: 560px; margin: 0 auto; }
 .short .fix { align-self: flex-start; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
 .ai-notice { margin: 0; font-size: 13px; line-height: 1.55; padding: 10px 12px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); }
 .ai-notice b { font-weight: 700; }
+.ai-caution { margin: 0; font-size: 12.5px; line-height: 1.5; padding: 8px 10px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); }
 .blind { padding: 0; gap: 0; overflow: hidden; }
 .blind-head { all: unset; box-sizing: border-box; width: 100%; min-height: 56px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 15px; font-weight: 700; color: var(--ink); }
 .blind-head small { font-size: 13px; font-weight: 500; color: var(--sub); margin-left: 4px; }

@@ -41,7 +41,7 @@ ${input.photoCount ? `첨부한 사진 ${input.photoCount}장이 수험생이 �
  "concepts": [{"question": "콘크리트 압축강도 시험의 표준 양생 방법은?", "answer": "수중양생"}]}
 \`\`\`
 key_numbers에는 이 문제에서 외워야 할 숫자를 모범 답안 문장과 함께 5~10개 넣으세요. value는 숫자만, sentence에는 value가 그대로 들어가야 합니다.
-concepts에는 숫자가 아닌 주요 개념(용어, 정의, 원리, 방법, 분류)을 단답형 문제로 5~10개 넣으세요. answer는 한두 단어나 짧은 구절로, 시험 답안에 그대로 쓸 수 있는 표현으로 쓰세요.\n복잡한 수식(적분, 시그마, 루트, 분수가 겹친 식, 항이 3개 넘는 식, LaTeX)은 concepts에 넣지 마세요. 공식은 "물시멘트비 = W/C"처럼 한 줄로 쓰는 간단한 것만 넣으세요.`;
+concepts에는 숫자가 아닌 주요 개념(용어, 정의, 원리, 방법, 분류)을 단답형 문제로 5~10개 넣으세요. answer는 한두 단어나 짧은 구절로, 시험 답안에 그대로 쓸 수 있는 표현으로 쓰세요.\n복잡한 수식(적분, 시그마, 루트, 분수가 겹친 식, 항이 3개 넘는 식, LaTeX)은 concepts에 넣지 마세요. 공식은 "물시멘트비 = W/C"처럼 한 줄로 쓰는 간단한 것만 넣으세요.\nconcepts의 answer는 휴대폰 키보드로 바로 칠 수 있게 한글, 영문 알파벳, 숫자와 = + - * / ( ) 기호만 쓰세요. 그리스 문자(σ, Δ, ε 등), 위첨자(²), 특수 단위 기호(℃, ㎡)는 쓰지 말고, 공식은 "응력 = P/A"처럼 알파벳으로 바꿔 쓰세요. 알파벳만으로 쓸 수 없는 공식은 concepts에서 빼세요.`;
 }
 
 /** LLM 답변 전체에서 마지막 JSON 블록을 찾아 채점 결과로 바꿉니다. 못 찾으면 null. */
@@ -77,7 +77,7 @@ export function parseResult(text: string): GradeResult | null {
         concepts: Array.isArray(obj.concepts)
           ? obj.concepts
               .map((c: Record<string, unknown>) => ({ question: String(c?.question ?? "").trim(), answer: String(c?.answer ?? "").trim() }))
-              .filter((c: Concept) => c.question && c.answer && !isComplexFormula(c.answer))
+              .filter((c: Concept) => c.question && c.answer && !isComplexFormula(c.answer) && !isHardToType(c.answer))
           : [],
       };
     } catch {
@@ -114,4 +114,9 @@ export function isComplexFormula(answer: string): boolean {
   if (/\\[a-z]+|[∫∑∏√∂]|\^[({]/i.test(answer)) return true;
   const ops = (answer.match(/[=+\-*/×÷^]/g) ?? []).length;
   return ops > 3;
+}
+
+/** 휴대폰 키보드로 치기 힘든 글자(그리스 문자, 위첨자, 특수 기호·단위)가 있는지. 한글·한자·영문·숫자·기본 기호만 허용 */
+export function isHardToType(answer: string): boolean {
+  return !/^[\x20-\x7E\uAC00-\uD7A3\u3131-\u318E\u4E00-\u9FFF·\s]*$/.test(answer);
 }

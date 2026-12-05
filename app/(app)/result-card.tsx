@@ -67,6 +67,9 @@ type Props = {
 };
 
 /** + 버튼을 누르면 아래로 블라인드처럼 내려오며 열리는 칸 */
+const VERIFY =
+  "AI가 뽑은 내용이라 법령·기준·숫자가 틀리거나 지어낸 것일 수 있어요. 외우기 전에 교재나 법령 원문으로 꼭 확인하세요.";
+
 function Blind({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = `blind-${title}`;
@@ -124,6 +127,7 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
       )}
       {result.keyNumbers.length > 0 && (
         <Blind title="꼭 외울 숫자" count={result.keyNumbers.length}>
+          <p className="ai-caution" role="note">{VERIFY}</p>
           {onToggleNumber && <p className="muted">외울 필요 없는 숫자는 X를 눌러 복습에서 빼세요.</p>}
           <div className="numbers">
             {result.keyNumbers.map((k, i) => (
@@ -150,6 +154,7 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
       )}
       {concepts.length > 0 && (
         <Blind title="주요 개념" count={concepts.length}>
+          <p className="ai-caution" role="note">{VERIFY}</p>
           {onToggleConcept && <p className="muted">단답형으로 복습할 필요 없는 개념은 X를 눌러 빼세요.</p>}
           <div className="numbers">
             {concepts.map((c, i) => (

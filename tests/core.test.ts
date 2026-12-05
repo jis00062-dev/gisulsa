@@ -114,7 +114,7 @@ describe("concepts", () => {
   });
 });
 
-import { isComplexFormula } from "../lib/prompt";
+import { isComplexFormula, isHardToType } from "../lib/prompt";
 
 describe("simple formulas only", () => {
   it("keeps words and one-line formulas", () => {
@@ -128,8 +128,16 @@ describe("simple formulas only", () => {
     expect(isComplexFormula("M = w*l^2/8 + P*l/4 - R")).toBe(true);
     expect(isComplexFormula("∫ f(x) dx")).toBe(true);
   });
+  it("drops answers that are hard to type on a phone", () => {
+    expect(isHardToType("물시멘트비 = W/C")).toBe(false);
+    expect(isHardToType("수중양생(표준양생)")).toBe(false);
+    expect(isHardToType("σ = P/A")).toBe(true);
+    expect(isHardToType("ΔL")).toBe(true);
+    expect(isHardToType("a²")).toBe(true);
+    expect(isHardToType("20℃")).toBe(true);
+  });
   it("parseResult filters complex concept answers", () => {
-    const r = parseResult('{"score": 10, "concepts": [{"question": "응력 공식?", "answer": "σ = P/A"}, {"question": "x?", "answer": "M = w*l^2/8 + P*l/4 - R"}]}');
-    expect(r?.concepts.map((c) => c.answer)).toEqual(["σ = P/A"]);
+    const r = parseResult('{"score": 10, "concepts": [{"question": "응력 공식?", "answer": "응력 = P/A"}, {"question": "x?", "answer": "M = w*l^2/8 + P*l/4 - R"}, {"question": "y?", "answer": "σ = P/A"}]}');
+    expect(r?.concepts.map((c) => c.answer)).toEqual(["응력 = P/A"]);
   });
 });
