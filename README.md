@@ -23,7 +23,10 @@ npm test                     # 채점 결과 파싱, 빈칸 생성 테스트
 - `app/(app)`: 채점, 숫자 복습, 내 노트, 설정 화면
 - `lib/prompt.ts`: 채점 프롬프트와 결과 JSON 파싱
 - `lib/quiz.ts`: 핵심 숫자 → 빈칸 문장
-- `lib/store.ts`: 노트·설정 저장 (MVP는 기기 localStorage, 다음 단계에서 Supabase)
+- `lib/store.ts`: 노트·설정을 구매자 폰(localStorage)에만 저장, 백업 파일 받기·복원
+
+## 데이터 원칙
+채점한 문제, 노트, API 키는 모두 구매자 폰에만 저장합니다. 서버는 접근 코드 확인과 LLM 전달만 하고 아무것도 저장하지 않습니다.
 
 ## 문서
 - [기획 요약](docs/plan.md) · [채점 프롬프트 초안](prompts/grading-prompt.md)

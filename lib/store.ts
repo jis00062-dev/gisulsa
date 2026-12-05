@@ -4,7 +4,7 @@ import type { GradeResult } from "./prompt";
 import type { Provider } from "./llm";
 import { DEFAULT_MODELS } from "./llm";
 
-// MVP: 구매자 기기(localStorage)에만 저장. 다음 단계에서 Supabase로 옮김.
+// 노트와 설정은 구매자 기기(localStorage)에만 저장. 서버에는 아무것도 저장하지 않음.
 
 export type Note = {
   id: string;
@@ -96,4 +96,34 @@ export function getDraft(): Draft {
 
 export function saveDraft(d: Draft) {
   write(DRAFT, d);
+}
+
+/** 브라우저가 저장 공간을 정리할 때 지우지 않도록 요청 (지원하는 브라우저만). */
+export async function requestPersist(): Promise<boolean> {
+  try {
+    return (await navigator.storage?.persist?.()) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export type Backup = { app: "gisulsa"; version: 1; exportedAt: string; notes: Note[] };
+
+export function exportBackup(): string {
+  const b: Backup = { app: "gisulsa", version: 1, exportedAt: new Date().toISOString(), notes: getNotes() };
+  return JSON.stringify(b);
+}
+
+/** 백업 파일의 노트를 합칩니다. 같은 id는 건너뜀. 추가된 개수를 돌려줌. */
+export function importBackup(json: string): number {
+  const b = JSON.parse(json) as Partial<Backup>;
+  if (b.app !== "gisulsa" || !Array.isArray(b.notes)) throw new Error("백업 파일이 아니에요.");
+  const have = getNotes();
+  const ids = new Set(have.map((n) => n.id));
+  const added = b.notes.filter((n) => n && typeof n.id === "string" && n.result && !ids.has(n.id));
+  write(
+    NOTES,
+    [...have, ...added].sort((x, y) => y.createdAt.localeCompare(x.createdAt)),
+  );
+  return added.length;
 }

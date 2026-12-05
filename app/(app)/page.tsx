@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PROVIDERS } from "@/lib/llm";
 import { buildPrompt, type GradeResult } from "@/lib/prompt";
-import { addNote, getDraft, getSettings, saveDraft, type Settings } from "@/lib/store";
+import { addNote, getDraft, getSettings, requestPersist, saveDraft, type Settings } from "@/lib/store";
 import ResultCard from "./result-card";
 
 type Phase = { kind: "edit" } | { kind: "loading" } | { kind: "done"; result: GradeResult } | { kind: "raw"; text: string } | { kind: "error"; message: string };
@@ -59,6 +59,7 @@ export default function GradePage() {
       if (!res.ok) return setPhase({ kind: "error", message: data.error ?? "채점에 실패했어요." });
       if (!data.result) return setPhase({ kind: "raw", text: data.text });
       addNote({ field: settings.field, question, answer, provider: settings.provider, result: data.result });
+      void requestPersist();
       saveDraft({ question: "", answer: "" });
       setPhase({ kind: "done", result: data.result });
     } catch {
@@ -77,7 +78,7 @@ export default function GradePage() {
       <main>
         <h1>채점 결과</h1>
         <ResultCard result={phase.result} />
-        <p className="muted">내 노트에 저장했어요. 핵심 숫자는 숫자 복습에 나옵니다.</p>
+        <p className="muted">이 폰의 내 노트에 저장했어요. 핵심 숫자는 숫자 복습에 나옵니다.</p>
         <div className="row">
           <button className="btn ghost" onClick={reset}>
             새 문제 채점
