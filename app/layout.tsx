@@ -3,9 +3,9 @@ import "./globals.css";
 import { THEME_BOOT } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "기술사 채점 노트",
+  title: "Pocket Teacher · 기술사 답안 채점",
   description: "손으로 쓴 기술사 답안을 사진으로 채점하고 숫자 빈칸으로 복습",
-  appleWebApp: { capable: true, title: "채점노트", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Pocket Teacher", statusBarStyle: "default" },
   icons: { icon: "/icon.svg" },
 };
 

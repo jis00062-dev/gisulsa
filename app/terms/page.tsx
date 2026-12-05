@@ -1,13 +1,13 @@
 import { LegalPage, SELLER } from "../legal";
 
-export const metadata = { title: "이용약관 · 기술사 채점 노트" };
+export const metadata = { title: "이용약관 · Pocket Teacher" };
 
 export default function Terms() {
   return (
     <LegalPage title="이용약관">
       <h2>제1조 (목적)</h2>
       <p>
-        이 약관은 운영자가 제공하는 &quot;기술사 채점 노트&quot;(이하 &quot;서비스&quot;)의 이용 조건과 절차, 운영자와 이용자의 권리·의무를
+        이 약관은 운영자가 제공하는 &quot;Pocket Teacher(포켓티처)&quot;(이하 &quot;서비스&quot;)의 이용 조건과 절차, 운영자와 이용자의 권리·의무를
         정합니다.
       </p>
       <h2>제2조 (서비스 내용)</h2>

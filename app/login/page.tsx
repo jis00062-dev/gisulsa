@@ -3,16 +3,17 @@ import type { GradeResult } from "@/lib/prompt";
 import { maxDevices } from "@/lib/access";
 
 const SAMPLE: GradeResult = {
-  score: 19,
-  strengths: ["공시체 규격(지름·높이)과 재령 기준을 정확히 제시", "서론-본론-결론 구성이 명확함"],
-  improvements: ["양생 온도 허용 범위(±2℃)가 빠짐", "도해 1개를 넣으면 가독성이 좋아짐"],
+  score: 17,
+  max: 25,
+  strengths: ["필터재의 역할(파이핑 방지, 배수)을 구분해 정확히 제시", "입도 조건을 도해와 함께 설명해 이해가 쉬움"],
+  improvements: ["세립분 함량 기준이 빠짐", "시공 시 품질관리(다짐, 분리 방지) 내용을 보완하면 좋음"],
   keyNumbers: [
-    { value: "150", unit: "mm", sentence: "원주형 공시체는 지름 150mm를 표준으로 한다." },
-    { value: "28", unit: "일", sentence: "재령 28일 강도를 기준으로 한다." },
+    { value: "4~5", unit: "배", sentence: "필터재의 D15는 기초 흙 D85의 4~5배 이하로 하여 파이핑을 막는다." },
+    { value: "5", unit: "%", sentence: "필터재의 세립분(No.200체 통과량)은 5% 이하로 한다." },
   ],
   concepts: [
-    { question: "콘크리트 압축강도 시험의 표준 양생 방법은?", answer: "수중양생" },
-    { question: "압축강도 판정의 기준이 되는 재령은?", answer: "표준 재령(28일)" },
+    { question: "필터재가 막아야 하는 흙 입자의 유실 현상은?", answer: "파이핑" },
+    { question: "필터재의 두 가지 주요 역할은?", answer: "입자 유실 방지, 배수" },
   ],
   transcript: "",
 };
@@ -31,7 +32,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="landing">
       <section className="hero">
-        <span className="eyebrow">기술사 채점 노트</span>
+        <span className="eyebrow">Pocket Teacher · 기술사 답안 채점</span>
         <h1>
           손으로 쓴 답안,
           <br />
@@ -61,7 +62,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <h2 className="section-title">채점 결과 예시</h2>
         <div className="demo">
-          <div className="demo-q">문제 · 콘크리트 압축강도 시험의 공시체 규격과 양생 조건을 설명하시오.</div>
+          <div className="demo-q">문제 · 댐의 필터재의 조건과 역할에 대하여 서술하시오.</div>
           <ResultCard result={SAMPLE} by="Gemini" />
         </div>
       </section>

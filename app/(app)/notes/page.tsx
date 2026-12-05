@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PROVIDERS } from "@/lib/llm";
-import { deleteNote, getNotes, toggleExcluded, type Note } from "@/lib/store";
+import { deleteNote, getNotes, editKeyNumber, toggleExcluded, type Note } from "@/lib/store";
 import ResultCard from "../result-card";
 import NotePhotos from "./note-photos";
 import FollowUp from "../followup";
@@ -85,6 +85,10 @@ export default function NotesPage() {
                 excluded={n.excluded}
                 onToggleNumber={(i) => {
                   toggleExcluded(n.id, i);
+                  setNotes(getNotes());
+                }}
+                onEditNumber={(i, kn) => {
+                  editKeyNumber(n.id, i, kn);
                   setNotes(getNotes());
                 }}
                 excludedConcepts={n.excludedConcepts}

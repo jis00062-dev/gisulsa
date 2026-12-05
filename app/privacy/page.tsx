@@ -1,11 +1,11 @@
 import { LegalPage, SELLER } from "../legal";
 
-export const metadata = { title: "개인정보처리방침 · 기술사 채점 노트" };
+export const metadata = { title: "개인정보처리방침 · Pocket Teacher" };
 
 export default function Privacy() {
   return (
     <LegalPage title="개인정보처리방침">
-      <p>&quot;기술사 채점 노트&quot;의 운영자(이하 &quot;운영자&quot;)는 「개인정보 보호법」에 따라 이용자의 개인정보를 다음과 같이 처리합니다.</p>
+      <p>&quot;Pocket Teacher(포켓티처)&quot;의 운영자(이하 &quot;운영자&quot;)는 「개인정보 보호법」에 따라 이용자의 개인정보를 다음과 같이 처리합니다.</p>
       <h2>1. 서버에 저장하지 않는 정보</h2>
       <p>
         문제, 답안 사진, 채점 결과, 노트, 추가 질문, AI API 키는 이용자의 기기(브라우저)에만 저장됩니다. 채점·질문할 때 이 내용과 API 키가 운영자 서버를

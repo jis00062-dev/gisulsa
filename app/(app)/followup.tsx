@@ -65,6 +65,7 @@ export default function FollowUp({ note, onChange }: { note: Note; onChange: (n:
       <button className="btn" onClick={send} disabled={busy || !ask.trim()}>
         {busy ? "답변 기다리는 중…" : "질문하기"}
       </button>
+      <p className="muted token-note">질문 답변에도 연결한 AI의 토큰(API 사용량)이 사용됩니다.</p>
     </div>
   );
 }

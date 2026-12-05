@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { GradeResult } from "@/lib/prompt";
+import type { GradeResult, KeyNumber } from "@/lib/prompt";
 
 // 기술사 합격 기준은 평균 60점. 25점 만점이면 15점, 10점 만점이면 6점.
 export function grade(score: number, max = 25): { label: string; tone: "good" | "ok" | "low" } {
@@ -60,6 +60,8 @@ type Props = {
   excluded?: number[];
   /** 있으면 숫자마다 X 버튼을 보여줌 */
   onToggleNumber?: (index: number) => void;
+  /** 있으면 숫자마다 펜(고치기) 버튼을 보여줌 */
+  onEditNumber?: (index: number, next: KeyNumber) => void;
   /** 복습에서 뺀 주요 개념 위치 */
   excludedConcepts?: number[];
   /** 있으면 주요 개념마다 X 버튼을 보여줌 */
@@ -101,7 +103,90 @@ function Blind({
   );
 }
 
-export default function ResultCard({ result, by, excluded = [], onToggleNumber, excludedConcepts = [], onToggleConcept }: Props) {
+const Pen = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />
+  </svg>
+);
+
+/** 꼭 외울 숫자 한 줄: 보기 / 고치기 */
+function NumberRow({ k, off, onToggle, onEdit }: { k: KeyNumber; off: boolean; onToggle?: () => void; onEdit?: (next: KeyNumber) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(k);
+  if (editing && onEdit) {
+    const value = draft.value.trim();
+    const sentence = draft.sentence.trim();
+    const ok = value !== "" && sentence.includes(value);
+    return (
+      <div className="number editing">
+        <div className="num-edit-row">
+          <input aria-label="숫자" value={draft.value} onChange={(e) => {
+              const v = e.target.value;
+              // 문장 속 예전 숫자도 함께 바꿔 줌
+              const sentence = draft.value && draft.sentence.includes(draft.value) ? draft.sentence.replace(draft.value, v) : draft.sentence;
+              setDraft({ ...draft, value: v, sentence });
+            }} inputMode="decimal" />
+          <input aria-label="단위" value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value })} placeholder="단위" />
+        </div>
+        <textarea aria-label="문장" value={draft.sentence} onChange={(e) => setDraft({ ...draft, sentence: e.target.value })} style={{ minHeight: 64 }} />
+        {!ok && <p className="warn">문장 안에 숫자 {value || "(빈칸)"}이(가) 그대로 들어 있어야 빈칸 퀴즈를 만들 수 있습니다.</p>}
+        <div className="row">
+          <button
+            className="btn ghost"
+            onClick={() => {
+              setDraft(k);
+              setEditing(false);
+            }}
+          >
+            취소
+          </button>
+          <button
+            className="btn"
+            disabled={!ok}
+            onClick={() => {
+              onEdit({ value, unit: draft.unit.trim(), sentence });
+              setEditing(false);
+            }}
+          >
+            저장
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className={`number${off ? " off" : ""}${onEdit && onToggle ? " two" : ""}`}>
+      <strong>
+        {k.value}
+        <small>{k.unit}</small>
+      </strong>
+      <span>{k.sentence}</span>
+      {(onEdit || onToggle) && (
+        <div className="num-actions">
+          {onEdit && (
+            <button
+              className="num-x"
+              aria-label={`${k.value}${k.unit} 고치기`}
+              onClick={() => {
+                setDraft(k);
+                setEditing(true);
+              }}
+            >
+              <Pen />
+            </button>
+          )}
+          {onToggle && (
+            <button className="num-x" aria-label={off ? `${k.value}${k.unit} 다시 복습에 넣기` : `${k.value}${k.unit} 복습에서 빼기`} aria-pressed={off} onClick={onToggle}>
+              {off ? "↺" : "×"}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ResultCard({ result, by, excluded = [], onToggleNumber, onEditNumber, excludedConcepts = [], onToggleConcept }: Props) {
   const max = result.max ?? 25;
   const g = grade(result.score, max);
   const type = max === 10 ? "단답형" : "서술형";
@@ -134,33 +219,6 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
           <ul className="plain">{result.improvements.map((s, i) => <li key={i}>{s}</li>)}</ul>
         </Blind>
       )}
-      {result.keyNumbers.length > 0 && (
-        <Blind title="꼭 외울 숫자" count={result.keyNumbers.length}>
-          <p className="ai-caution" role="note">{VERIFY}</p>
-          {onToggleNumber && <p className="muted">외울 필요 없는 숫자는 X를 눌러 복습에서 빼세요.</p>}
-          <div className="numbers">
-            {result.keyNumbers.map((k, i) => (
-              <div key={i} className={`number${ex.has(i) ? " off" : ""}`}>
-                <strong>
-                  {k.value}
-                  <small>{k.unit}</small>
-                </strong>
-                <span>{k.sentence}</span>
-                {onToggleNumber && (
-                  <button
-                    className="num-x"
-                    aria-label={ex.has(i) ? `${k.value}${k.unit} 다시 복습에 넣기` : `${k.value}${k.unit} 복습에서 빼기`}
-                    aria-pressed={ex.has(i)}
-                    onClick={() => onToggleNumber(i)}
-                  >
-                    {ex.has(i) ? "↺" : "×"}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </Blind>
-      )}
       {concepts.length > 0 && (
         <Blind title="주요 개념" count={concepts.length}>
           <p className="ai-caution" role="note">{VERIFY}</p>
@@ -171,6 +229,7 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
                 <span className="q">{c.question}</span>
                 <strong>{c.answer}</strong>
                 {onToggleConcept && (
+                  <div className="num-actions">
                   <button
                     className="num-x"
                     aria-label={exC.has(i) ? `${c.question} 다시 복습에 넣기` : `${c.question} 복습에서 빼기`}
@@ -179,8 +238,26 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
                   >
                     {exC.has(i) ? "↺" : "×"}
                   </button>
+                  </div>
                 )}
               </div>
+            ))}
+          </div>
+        </Blind>
+      )}
+      {result.keyNumbers.length > 0 && (
+        <Blind title="꼭 외울 숫자" count={result.keyNumbers.length}>
+          <p className="ai-caution" role="note">{VERIFY}</p>
+          {onToggleNumber && <p className="muted">AI가 잘못 읽은 숫자는 펜을 눌러 고치고, 외울 필요 없는 숫자는 X를 눌러 복습에서 빼세요.</p>}
+          <div className="numbers">
+            {result.keyNumbers.map((k, i) => (
+              <NumberRow
+                key={i}
+                k={k}
+                off={ex.has(i)}
+                onToggle={onToggleNumber && (() => onToggleNumber(i))}
+                onEdit={onEditNumber && ((next) => onEditNumber(i, next))}
+              />
             ))}
           </div>
         </Blind>
