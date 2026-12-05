@@ -206,25 +206,44 @@ function QuizRun({ session, onExit, onAgain }: { session: Session; onExit: () =>
       {sentences.length > 0 && (
         <div className="card">
           <h2>숫자 빈칸</h2>
-          {sentences.map((segs, i) => (
-            <p key={i} className="sentence">
-              {segs.map((s, j) =>
-                s.kind === "text" ? (
-                  <span key={j}>{s.text}</span>
-                ) : (
-                  <input
-                    key={j}
-                    aria-label={`빈칸 ${s.id + 1}`}
-                    inputMode="decimal"
-                    className={`blank ${checked ? (numOk(s.id, s.answer) ? "ok" : "no") : ""}`}
-                    value={inputs[s.id] ?? ""}
-                    onChange={(e) => { setInputs({ ...inputs, [s.id]: e.target.value }); setChecked(false); }}
-                  />
-                ),
-              )}
-            </p>
-          ))}
-          {checked && wrongNums.length > 0 && <p className="muted">정답: {wrongNums.map((w) => w.answer).join(", ")}</p>}
+          <p className="muted" style={{ marginTop: -4 }}>빈칸에 들어갈 숫자를 입력하세요.</p>
+          {sentences.map((segs, i) => {
+            const bs = segs.flatMap((x) => (x.kind === "blank" ? [x] : []));
+            const wrong = checked ? bs.filter((b) => !numOk(b.id, b.answer)) : [];
+            const allOk = checked && wrong.length === 0;
+            return (
+              <div key={i} className="fill">
+                <span className={`fill-no${checked ? (allOk ? " ok" : " no") : ""}`} aria-hidden="true">
+                  {checked ? (allOk ? "✓" : "!") : i + 1}
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <p className="sentence">
+                    {segs.map((x, j) =>
+                      x.kind === "text" ? (
+                        <span key={j}>{x.text}</span>
+                      ) : (
+                        <input
+                          key={j}
+                          aria-label={`빈칸 ${x.id + 1}`}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          placeholder="?"
+                          className={`blank ${checked ? (numOk(x.id, x.answer) ? "ok" : "no") : ""}`}
+                          value={inputs[x.id] ?? ""}
+                          onChange={(e) => { setInputs({ ...inputs, [x.id]: e.target.value }); setChecked(false); }}
+                        />
+                      ),
+                    )}
+                  </p>
+                  {wrong.length > 0 && (
+                    <p className="fill-answer">
+                      정답 {wrong.map((w) => <b key={w.id}>{w.answer}</b>)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
