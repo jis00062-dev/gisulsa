@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DEFAULT_MODELS, PROVIDERS, type Provider } from "@/lib/llm";
+import { markBackedUp, reopenGuide } from "@/lib/onboarding";
 import { exportBackup, getNotes, getSettings, importBackup, saveSettings, type Settings } from "@/lib/store";
 
 export default function SettingsPage() {
@@ -51,7 +52,7 @@ export default function SettingsPage() {
       >
         {saved ? "저장했어요" : "저장"}
       </button>
-      <div className="card">
+      <div className="card" id="backup">
         <h2>백업</h2>
         <p className="muted">채점한 문제는 이 폰에만 저장돼요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 받아두세요.</p>
         <div className="row">
@@ -64,6 +65,7 @@ export default function SettingsPage() {
               a.download = `gisulsa-backup-${new Date().toISOString().slice(0, 10)}.json`;
               a.click();
               URL.revokeObjectURL(a.href);
+              markBackedUp();
               setBackupMsg(`노트 ${getNotes().length}개를 백업했어요.`);
             }}
           >
@@ -90,6 +92,9 @@ export default function SettingsPage() {
         </div>
         {backupMsg && <p className="muted">{backupMsg}</p>}
       </div>
+      <button className="btn ghost" onClick={reopenGuide}>
+        사용 가이드 다시 보기
+      </button>
     </main>
   );
 }

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { COOKIE_NAME, deviceAllowed, verify } from "@/lib/access";
 import Tabs from "./tabs";
 import ThemeButton from "./theme-button";
+import Notices from "./notices";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const jar = await cookies();
@@ -12,6 +13,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <ThemeButton />
+      <div className="notices">
+        <Notices />
+      </div>
       {children}
       <Tabs />
     </>

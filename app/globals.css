@@ -136,3 +136,21 @@ nav.tabs { z-index: 10; max-width: 560px; margin: 0 auto; }
 .legal h2 { font-size: 16px; margin: 8px 0 0; }
 .legal p, .legal ul { margin: 0; }
 .legal ul { padding-left: 20px; }
+.notices { max-width: 560px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.notices:empty { display: none; }
+.notices:not(:empty) { padding-top: 76px; margin-bottom: -52px; }
+.notice { border: 1px solid var(--accent-bg); }
+.notice-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.notice-x { all: unset; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--sub); font-size: 22px; cursor: pointer; }
+.notice-x:focus-visible { outline: 2px solid var(--accent); }
+.install-steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: var(--ink); }
+.guide { max-height: 90vh; overflow: auto; }
+.guide h2 { margin: 0; font-size: 20px; }
+.guide-top { display: flex; justify-content: space-between; align-items: center; }
+.guide-body { display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.7; color: var(--ink); }
+.guide-body p { margin: 0; }
+.guide-dots { display: flex; justify-content: center; gap: 6px; }
+.guide-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.guide-dots span[data-on="true"] { background: var(--accent); width: 20px; border-radius: 4px; }
+.link-btn { all: unset; cursor: pointer; color: var(--sub); font-size: 14px; padding: 8px; }
+.link-btn:focus-visible { outline: 2px solid var(--accent); border-radius: 8px; }

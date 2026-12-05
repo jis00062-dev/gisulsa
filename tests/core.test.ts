@@ -199,3 +199,24 @@ describe("access codes", () => {
     expect(verify("ABC.xyz")).toBeNull();
   });
 });
+
+import { platform, shouldRemindBackup } from "../lib/onboarding";
+
+describe("onboarding", () => {
+  const D = 86_400_000;
+  const now = 100 * D;
+  it("reminds after 5 new notes or 7 days", () => {
+    expect(shouldRemindBackup([], 0, 0, now)).toBe(false);
+    expect(shouldRemindBackup([now - D], 0, 0, now)).toBe(false);
+    expect(shouldRemindBackup([now - 8 * D], 0, 0, now)).toBe(true);
+    expect(shouldRemindBackup([1, 2, 3, 4, 5].map((i) => now - i), now - D, 0, now)).toBe(true);
+    expect(shouldRemindBackup([now - D], now - 10 * D, 0, now)).toBe(true);
+    expect(shouldRemindBackup([now - 20 * D], now - 10 * D, 0, now)).toBe(false);
+    expect(shouldRemindBackup([now - 8 * D], 0, now + D, now)).toBe(false);
+  });
+  it("detects platform", () => {
+    expect(platform("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari")).toBe("ios");
+    expect(platform("Mozilla/5.0 (Linux; Android 15) Chrome")).toBe("android");
+    expect(platform("Mozilla/5.0 (Windows NT 10.0) Chrome")).toBe("other");
+  });
+});
