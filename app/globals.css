@@ -25,10 +25,6 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.55; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .score { font-size: 44px; font-weight: 700; color: var(--accent); }
 .warn { color: var(--warn); background: var(--warn-bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
-.blank { width: 64px; display: inline-block; padding: 4px 6px; margin: 0 2px; border: 0; border-bottom: 2px solid #8A93A3; border-radius: 6px 6px 0 0; background: var(--bg); text-align: center; font-weight: 700; }
-.blank.ok { border-color: var(--accent); background: var(--accent-bg); }
-.blank.no { border-color: #C2410C; background: var(--warn-bg); }
-.sentence { font-size: 16px; line-height: 2.3; margin: 0; }
 nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); }
 nav.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font-size: 12px; font-weight: 700; color: var(--sub); text-decoration: none; border-radius: 12px; }
 nav.tabs a[aria-current="page"] { color: var(--accent-dark); background: var(--accent-bg); }
@@ -181,3 +177,17 @@ nav.tabs { z-index: 10; max-width: 560px; margin: 0 auto; }
 .number.starrable .num-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .number.starrable { align-items: center; }
 .back-link { display: block; align-self: flex-start; margin: 0 auto 0 0; text-align: left; }
+/* 숫자 빈칸 복습 */
+.fill { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.fill:first-of-type { border-top: 0; padding-top: 6px; }
+.fill-no { flex: none; width: 26px; height: 26px; margin-top: 5px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-bg); color: var(--accent-dark); font-weight: 800; font-size: 13px; }
+.fill-no.ok { background: color-mix(in srgb, #15803D 14%, var(--surface)); color: #15803D; }
+.fill-no.no { background: var(--warn-bg); color: #C2410C; }
+.sentence { font-size: 16px; line-height: 2.2; margin: 0; word-break: keep-all; }
+input.blank { display: inline-block; width: 4.2em; height: 32px; padding: 0 6px; margin: 0 4px; vertical-align: middle; border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 9px; background: var(--accent-bg); color: var(--accent-dark); font-weight: 800; font-size: 16px; text-align: center; }
+input.blank::placeholder { color: color-mix(in srgb, var(--accent) 45%, transparent); font-weight: 700; }
+input.blank:focus { outline: none; border-style: solid; border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+input.blank.ok { border: 1.5px solid #15803D; background: color-mix(in srgb, #15803D 10%, var(--surface)); color: #15803D; }
+input.blank.no { border: 1.5px solid #C2410C; background: var(--warn-bg); color: #C2410C; text-decoration: line-through; }
+.fill-answer { margin: 4px 0 0; font-size: 13px; color: var(--sub); }
+.fill-answer b { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 6px; background: color-mix(in srgb, #15803D 12%, var(--surface)); color: #15803D; font-size: 14px; }
