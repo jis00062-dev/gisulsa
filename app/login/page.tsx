@@ -1,5 +1,6 @@
 import ResultCard from "../(app)/result-card";
 import type { GradeResult } from "@/lib/prompt";
+import { maxDevices } from "@/lib/access";
 
 const SAMPLE: GradeResult = {
   score: 19,
@@ -14,6 +15,16 @@ const SAMPLE: GradeResult = {
     { question: "압축강도 판정의 기준이 되는 재령은?", answer: "표준 재령(28일)" },
   ],
   transcript: "",
+};
+
+const ERRORS: Record<string, string> = {
+  "1": "코드가 맞지 않아요. 다시 확인해 주세요.",
+  config: "아직 판매 코드가 설정되지 않았어요. 판매자에게 문의해 주세요.",
+  consent: "이용약관과 개인정보처리방침에 동의해야 시작할 수 있어요.",
+  full: "이 코드는 이미 다른 기기에서 쓰고 있어요. 기기를 바꿨다면 판매자에게 초기화를 요청하세요.",
+  device: "이 기기의 로그인이 해제됐어요. 코드를 다시 입력해 주세요.",
+  blocked: "사용이 중지된 코드예요. 판매자에게 문의해 주세요.",
+  rate: "시도가 너무 많아요. 1시간 뒤에 다시 해 주세요.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -79,14 +90,29 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <p className="muted">구매 시 받은 코드를 입력하세요. 이 기기에서 로그인이 유지돼요.</p>
         <form method="post" action="/api/login" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <label htmlFor="code">접근 코드</label>
-          <input id="code" name="code" placeholder="PE-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" required />
-          {error === "config" && <p className="warn">아직 판매 코드가 설정되지 않았어요. 판매자에게 문의해 주세요.</p>}
-          {error && error !== "config" && <p className="warn">코드가 맞지 않아요. 다시 확인해 주세요.</p>}
+          <input id="code" name="code" placeholder="XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" required />
+          <label className="agree">
+            <input type="checkbox" name="agree_terms" required />
+            <span>
+              <a href="/terms" target="_blank">이용약관</a>에 동의해요 (필수)
+            </span>
+          </label>
+          <label className="agree">
+            <input type="checkbox" name="agree_privacy" required />
+            <span>
+              <a href="/privacy" target="_blank">개인정보처리방침</a>에 동의해요 (필수)
+            </span>
+          </label>
+          {error && <p className="warn">{ERRORS[error] ?? ERRORS["1"]}</p>}
           <button className="btn" type="submit">
             시작하기
           </button>
         </form>
+        <p className="muted">한 코드는 기기 {maxDevices()}대까지 쓸 수 있어요. 기기를 바꾸면 판매자에게 초기화를 요청하세요.</p>
       </section>
+      <footer className="legal-links">
+        <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a>
+      </footer>
     </main>
   );
 }

@@ -170,3 +170,32 @@ describe("question type", () => {
     expect(parseResult('{"score": 30}')).toMatchObject({ score: 25, max: 25 });
   });
 });
+
+import { checkSignedCode, compactCode, makeCode } from "../lib/codes";
+import { sign, verify } from "../lib/access";
+
+describe("access codes", () => {
+  const S = "test-secret";
+  it("round-trips and tolerates typing differences", () => {
+    const c = makeCode(42, S);
+    expect(c).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    expect(checkSignedCode(c, S)).toBe("01A");
+    expect(checkSignedCode(c.toLowerCase().replace(/-/g, " "), S)).toBe("01A");
+    expect(compactCode("o1l-i")).toBe("0111");
+  });
+  it("rejects tampered codes and other secrets", () => {
+    const c = makeCode(7, S);
+    const last = c.at(-1) === "0" ? "1" : "0";
+    expect(checkSignedCode(c.slice(0, -1) + last, S)).toBeNull();
+    expect(checkSignedCode(c, "other")).toBeNull();
+    expect(checkSignedCode("", S)).toBeNull();
+    const codes = new Set(Array.from({ length: 1000 }, (_, i) => makeCode(i + 1, S)));
+    expect(codes.size).toBe(1000);
+  });
+  it("session cookie binds code and device", () => {
+    const v = sign("s:01A", "dev-1");
+    expect(verify(v)).toEqual({ id: "s:01A", device: "dev-1" });
+    expect(verify(v.replace("dev-1", "dev-2"))).toBeNull();
+    expect(verify("ABC.xyz")).toBeNull();
+  });
+});
