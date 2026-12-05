@@ -24,7 +24,6 @@ const ERRORS: Record<string, string> = {
   full: "이 코드는 이미 다른 기기에서 쓰고 있어요. 기기를 바꿨다면 판매자에게 초기화를 요청하세요.",
   device: "이 기기의 로그인이 해제됐어요. 코드를 다시 입력해 주세요.",
   blocked: "사용이 중지된 코드예요. 판매자에게 문의해 주세요.",
-  rate: "시도가 너무 많아요. 1시간 뒤에 다시 해 주세요.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

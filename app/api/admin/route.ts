@@ -13,8 +13,7 @@ function passwordOk(input: string): boolean {
 // 판매자용: 코드의 기기 확인, 기기 초기화, 코드 차단/해제
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { password?: string; code?: string; action?: string } | null;
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  if (await tooManyAttempts(`admin:${ip}`)) return NextResponse.json({ error: "시도가 너무 많아요. 1시간 뒤에 다시 해 주세요." }, { status: 429 });
+  if (await tooManyAttempts("admin")) return NextResponse.json({ error: "시도가 너무 많아요. 1시간 뒤에 다시 해 주세요." }, { status: 429 });
   if (!body || !passwordOk(String(body.password ?? ""))) {
     return NextResponse.json({ error: "관리자 비밀번호가 맞지 않아요. (Vercel에 ADMIN_PASSWORD를 8자 이상으로 넣었는지 확인)" }, { status: 401 });
   }
