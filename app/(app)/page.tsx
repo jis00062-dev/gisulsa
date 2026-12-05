@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { compressImage, savePhoto } from "@/lib/images";
 import { PROVIDERS } from "@/lib/llm";
 import { buildPrompt, QTYPES, type QType } from "@/lib/prompt";
-import { addNote, getDraft, getSettings, requestPersist, saveDraft, toggleExcluded, type Note, type Settings } from "@/lib/store";
+import { addNote, getDraft, getSettings, requestPersist, saveDraft, editKeyNumber, toggleExcluded, type Note, type Settings } from "@/lib/store";
 import { scanDataUrl } from "@/lib/scan";
 import ResultCard from "./result-card";
 import FollowUp from "./followup";
@@ -123,6 +123,10 @@ export default function GradePage() {
             const next = toggleExcluded(phase.note.id, i);
             if (next) setPhase({ kind: "done", note: next });
           }}
+          onEditNumber={(i, kn) => {
+            const next = editKeyNumber(phase.note.id, i, kn);
+            if (next) setPhase({ kind: "done", note: next });
+          }}
           excludedConcepts={phase.note.excludedConcepts}
           onToggleConcept={(i) => {
             const next = toggleExcluded(phase.note.id, i, "concept");
@@ -211,6 +215,7 @@ export default function GradePage() {
       <button className="btn" onClick={grade} disabled={phase.kind === "loading" || busy || !question.trim() || photos.length === 0}>
         {phase.kind === "loading" ? `${provider.label}가 사진을 읽고 채점 중…` : "채점하기"}
       </button>
+      <p className="muted token-note">이 채점은 연결한 {provider.label}의 토큰(API 사용량)을 사용합니다.</p>
     </main>
   );
 }

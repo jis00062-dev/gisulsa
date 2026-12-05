@@ -1,6 +1,6 @@
 "use client";
 
-import type { GradeResult, QType } from "./prompt";
+import type { GradeResult, KeyNumber, QType } from "./prompt";
 import type { Provider } from "./llm";
 import { DEFAULT_MODELS } from "./llm";
 import { isComplexFormula, isHardToType } from "./prompt";
@@ -177,6 +177,17 @@ export function quizNumbers(n: Note) {
 export function quizConcepts(n: Note) {
   const ex = new Set(n.excludedConcepts ?? []);
   return (n.result.concepts ?? []).map((c, i) => ({ ...c, i })).filter((c) => !ex.has(c.i) && !isHardToType(c.answer) && !isComplexFormula(c.answer));
+}
+
+/** 꼭 외울 숫자 하나를 고침 (AI가 잘못 읽은 경우). 숫자 빈칸 기록은 다시 시작, 개념 기록은 유지. */
+export function editKeyNumber(noteId: string, index: number, kn: KeyNumber): Note | undefined {
+  const note = getNotes().find((n) => n.id === noteId);
+  if (!note || !note.result.keyNumbers[index]) return;
+  const keyNumbers = note.result.keyNumbers.map((k, i) => (i === index ? kn : k));
+  const misses = Object.fromEntries(Object.entries(note.misses).filter(([k]) => Number(k) >= 1000));
+  const next = { ...note, result: { ...note.result, keyNumbers }, misses };
+  updateNote(next);
+  return next;
 }
 
 /** 핵심 숫자(kind "number") 또는 주요 개념(kind "concept")을 복습에서 빼거나 다시 넣음. */
