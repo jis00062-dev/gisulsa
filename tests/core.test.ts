@@ -156,3 +156,17 @@ describe("follow-up prompt", () => {
     for (const s of ["토목시공", "콘크리트 양생", "습윤양생 설명", "14/25", "온도 기준 빠짐", "앞 질문", "온도 기준은?", "지어내지"]) expect(p).toContain(s);
   });
 });
+
+
+describe("question type", () => {
+  it("short answer is graded out of 10", () => {
+    const p = buildPrompt({ field: "", question: "q", photoCount: 1, qtype: "short" });
+    expect(p).toContain("10점 만점");
+    expect(p).toContain("단답형");
+    expect(parseResult('{"score": 14}', 10)).toMatchObject({ score: 10, max: 10 });
+  });
+  it("essay stays 25", () => {
+    expect(buildPrompt({ field: "", question: "q", photoCount: 1 })).toContain("25점 만점");
+    expect(parseResult('{"score": 30}')).toMatchObject({ score: 25, max: 25 });
+  });
+});

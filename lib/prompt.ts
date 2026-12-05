@@ -3,8 +3,17 @@ export type KeyNumber = { value: string; unit: string; sentence: string };
 /** 단답형으로 물을 수 있는 주요 개념 */
 export type Concept = { question: string; answer: string };
 
+/** 문제 유형: 단답형(1교시, 10점) / 서술형(2~4교시, 25점) */
+export type QType = "short" | "essay";
+export const QTYPES: Record<QType, { label: string; max: number }> = {
+  short: { label: "단답형", max: 10 },
+  essay: { label: "서술형", max: 25 },
+};
+
 export type GradeResult = {
   score: number;
+  /** 만점. 예전 노트는 없음(=25) */
+  max?: number;
   strengths: string[];
   improvements: string[];
   keyNumbers: KeyNumber[];
@@ -13,15 +22,28 @@ export type GradeResult = {
   transcript: string;
 };
 
-export function buildPrompt(input: { field: string; question: string; answer?: string; photoCount?: number }): string {
-  const field = input.field.trim() || "해당 종목";
-  return `당신은 ${field} 기술사 시험 채점위원입니다. 아래 답안을 25점 만점으로 채점하세요.
-
+const CRITERIA: Record<QType, string> = {
+  short: `이 문제는 1교시 단답형(용어 설명)입니다. 1페이지 안팎의 짧은 답안이 정상이니 분량이 적다고 감점하지 마세요.
+채점 기준:
+1. 정의를 정확하고 간결하게 썼는가
+2. 핵심 키워드(특징, 원리, 종류, 기준값)를 빠짐없이 짚었는가
+3. 도해·표로 한눈에 보이게 정리했는가
+4. 수치·규격·법규가 정확한가`,
+  essay: `이 문제는 2~4교시 서술형입니다.
 채점 기준:
 1. 문제 요구사항을 빠짐없이 다뤘는가 (정의, 원리, 특징, 대책 등)
 2. 기준값·수치·규격·법규를 정확히 썼는가
 3. 구성(서론-본론-결론)과 도해·표 활용
-4. 실무 경험이나 개선 의견 같은 차별화 요소
+4. 실무 경험이나 개선 의견 같은 차별화 요소`,
+};
+
+export function buildPrompt(input: { field: string; question: string; answer?: string; photoCount?: number; qtype?: QType }): string {
+  const field = input.field.trim() || "해당 종목";
+  const qtype = input.qtype ?? "essay";
+  const max = QTYPES[qtype].max;
+  return `당신은 ${field} 기술사 시험 채점위원입니다. 아래 답안을 ${max}점 만점으로 채점하세요.
+
+${CRITERIA[qtype]}
 
 [문제]
 ${input.question.trim()}
@@ -30,7 +52,7 @@ ${input.question.trim()}
 ${input.photoCount ? `첨부한 사진 ${input.photoCount}장이 수험생이 손으로 쓴 답안입니다. 사진 순서대로 이어서 읽으세요. 도해·표도 채점에 반영하고, 알아볼 수 없는 글씨는 보완점에 적으세요.` : (input.answer ?? "").trim()}
 
 출력:
-- 점수와 한 줄 총평
+- 점수(0~${max}점)와 한 줄 총평
 - 강점 2~3개
 - 보완점 2~3개 (빠진 수치·기준은 정확한 값과 함께)
 
@@ -45,7 +67,7 @@ concepts에는 숫자가 아닌 주요 개념(용어, 정의, 원리, 방법, �
 }
 
 /** LLM 답변 전체에서 마지막 JSON 블록을 찾아 채점 결과로 바꿉니다. 못 찾으면 null. */
-export function parseResult(text: string): GradeResult | null {
+export function parseResult(text: string, max = 25): GradeResult | null {
   const candidates: string[] = [];
   const fence = /```(?:json)?\s*([\s\S]*?)```/g;
   let m: RegExpExecArray | null;
@@ -69,7 +91,8 @@ export function parseResult(text: string): GradeResult | null {
             .filter((k: KeyNumber) => k.value && k.sentence.includes(k.value))
         : [];
       return {
-        score: Math.max(0, Math.min(25, score)),
+        score: Math.max(0, Math.min(max, score)),
+        max,
         strengths: toStrings(obj.strengths),
         improvements: toStrings(obj.improvements),
         keyNumbers: nums,
@@ -144,7 +167,7 @@ ${input.question.trim()}
 ${r.transcript || "(읽은 내용 없음)"}
 
 [채점 결과]
-점수: ${r.score}/25
+점수: ${r.score}/${r.max ?? 25}
 잘한 점: ${r.strengths.join(" / ")}
 보완점: ${r.improvements.join(" / ")}
 ${hist ? `\n[앞선 질문과 답변]\n${hist}\n` : ""}
