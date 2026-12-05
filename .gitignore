@@ -6,3 +6,6 @@ dist/
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+
+# 판매 코드 파일은 저장소에 올리지 않음
+codes*.csv
