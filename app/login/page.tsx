@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="landing">
       <section className="hero">
-        <span className="eyebrow">기술사 채점 노트</span>
+        <span className="eyebrow">Pocket Teacher · 기술사 답안 채점</span>
         <h1>
           손으로 쓴 답안,
           <br />

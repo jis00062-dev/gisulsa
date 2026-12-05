@@ -12,6 +12,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!(await deviceAllowed(session))) redirect("/login?error=device#start");
   return (
     <>
+      <a className="brand" href="/" aria-label="Pocket Teacher 처음 화면">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.svg" alt="" width={32} height={32} />
+        <span>Pocket Teacher</span>
+      </a>
       <ThemeButton />
       <div className="notices">
         <Notices />
