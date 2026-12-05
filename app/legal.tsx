@@ -1,7 +1,7 @@
 // 이용약관·개인정보처리방침 공통 틀과 운영자 정보.
 // 운영자 정보. 사업자 등록 후에는 상호·사업자등록번호·통신판매업 신고번호를 추가하세요.
 export const SELLER = {
-  contact: "dngus1415@naver.com",
+  contact: "pocketteacher1@gmail.com",
   effective: "2026-12-05",
 };
 
