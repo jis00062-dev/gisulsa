@@ -5,7 +5,7 @@ export const SELLER = {
   ceo: "[대표자 이름]",
   bizNo: "[사업자등록번호]",
   mailOrderNo: "[통신판매업 신고번호]",
-  contact: "[문의 이메일 또는 연락처]",
+  contact: "dngus1415@naver.com",
   effective: "[시행일 YYYY-MM-DD]",
 };
 
