@@ -113,3 +113,23 @@ describe("concepts", () => {
     expect(isShortAnswerCorrect("", "수중양생")).toBe(false);
   });
 });
+
+import { isComplexFormula } from "../lib/prompt";
+
+describe("simple formulas only", () => {
+  it("keeps words and one-line formulas", () => {
+    expect(isComplexFormula("수중양생")).toBe(false);
+    expect(isComplexFormula("W/C")).toBe(false);
+    expect(isComplexFormula("σ = P/A")).toBe(false);
+  });
+  it("drops complex formulas", () => {
+    expect(isComplexFormula("\\frac{P}{A}")).toBe(true);
+    expect(isComplexFormula("√(a²+b²)")).toBe(true);
+    expect(isComplexFormula("M = w*l^2/8 + P*l/4 - R")).toBe(true);
+    expect(isComplexFormula("∫ f(x) dx")).toBe(true);
+  });
+  it("parseResult filters complex concept answers", () => {
+    const r = parseResult('{"score": 10, "concepts": [{"question": "응력 공식?", "answer": "σ = P/A"}, {"question": "x?", "answer": "M = w*l^2/8 + P*l/4 - R"}]}');
+    expect(r?.concepts.map((c) => c.answer)).toEqual(["σ = P/A"]);
+  });
+});

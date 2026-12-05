@@ -66,23 +66,31 @@ type Props = {
   onToggleConcept?: (index: number) => void;
 };
 
-function mask(sentence: string, value: string) {
-  return sentence.split(value).join("▢▢");
+/** + 버튼을 누르면 아래로 블라인드처럼 내려오며 열리는 칸 */
+function Blind({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = `blind-${title}`;
+  return (
+    <div className="card blind">
+      <button className="blind-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        <span>
+          {title} <small>{count}개</small>
+        </span>
+        <span className="blind-plus" aria-hidden="true">+</span>
+      </button>
+      <div id={id} className="blind-body" data-open={open} inert={!open}>
+        <div className="blind-inner">{children}</div>
+      </div>
+    </div>
+  );
 }
-
-const EyeBtn = ({ shown, onClick, label }: { shown: boolean; onClick: () => void; label: string }) => (
-  <button className="reveal" aria-pressed={shown} onClick={onClick}>
-    {shown ? `${label} 가리기` : `${label} 보기`}
-  </button>
-);
 
 export default function ResultCard({ result, by, excluded = [], onToggleNumber, excludedConcepts = [], onToggleConcept }: Props) {
   const g = grade(result.score);
   const ex = new Set(excluded);
   const exC = new Set(excludedConcepts);
   const concepts = result.concepts ?? [];
-  const [showNums, setShowNums] = useState(false);
-  const [showConcepts, setShowConcepts] = useState(false);
+
   return (
     <>
       <div className="card score-card">
@@ -95,6 +103,9 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
           </span>
         </div>
       </div>
+      <p className="ai-notice" role="note">
+        <b>AI 채점 결과예요.</b> 실제 기술사 시험의 채점 결과와 다를 수 있어요.
+      </p>
       {result.strengths.length > 0 && (
         <div className="card point good">
           <h2>
@@ -112,20 +123,16 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
         </div>
       )}
       {result.keyNumbers.length > 0 && (
-        <div className="card">
-          <div className="sec-head">
-            <h2>꼭 외울 숫자</h2>
-            <EyeBtn shown={showNums} onClick={() => setShowNums(!showNums)} label="숫자" />
-          </div>
+        <Blind title="꼭 외울 숫자" count={result.keyNumbers.length}>
           {onToggleNumber && <p className="muted">외울 필요 없는 숫자는 X를 눌러 복습에서 빼세요.</p>}
           <div className="numbers">
             {result.keyNumbers.map((k, i) => (
               <div key={i} className={`number${ex.has(i) ? " off" : ""}`}>
-                <strong className={showNums ? "" : "masked"} aria-label={showNums ? undefined : "가려진 숫자"}>
-                  {showNums ? k.value : "▢▢"}
+                <strong>
+                  {k.value}
                   <small>{k.unit}</small>
                 </strong>
-                <span>{showNums ? k.sentence : mask(k.sentence, k.value)}</span>
+                <span>{k.sentence}</span>
                 {onToggleNumber && (
                   <button
                     className="num-x"
@@ -139,20 +146,16 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
               </div>
             ))}
           </div>
-        </div>
+        </Blind>
       )}
       {concepts.length > 0 && (
-        <div className="card">
-          <div className="sec-head">
-            <h2>주요 개념</h2>
-            <EyeBtn shown={showConcepts} onClick={() => setShowConcepts(!showConcepts)} label="답" />
-          </div>
+        <Blind title="주요 개념" count={concepts.length}>
           {onToggleConcept && <p className="muted">단답형으로 복습할 필요 없는 개념은 X를 눌러 빼세요.</p>}
           <div className="numbers">
             {concepts.map((c, i) => (
               <div key={i} className={`number concept${exC.has(i) ? " off" : ""}`}>
                 <span className="q">{c.question}</span>
-                <strong className={showConcepts ? "" : "masked"}>{showConcepts ? c.answer : "▢▢▢"}</strong>
+                <strong>{c.answer}</strong>
                 {onToggleConcept && (
                   <button
                     className="num-x"
@@ -166,7 +169,7 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
               </div>
             ))}
           </div>
-        </div>
+        </Blind>
       )}
       {result.transcript && (
         <details className="card">
