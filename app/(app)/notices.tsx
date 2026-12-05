@@ -17,8 +17,7 @@ import {
   type Platform,
 } from "@/lib/onboarding";
 import { getNotes } from "@/lib/store";
-
-type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+import { onInstallPrompt, runInstall, type InstallEvent } from "@/lib/install";
 
 const STEPS = [
   {
@@ -134,8 +133,7 @@ function InstallBanner({ os, prompt, onClose }: { os: Platform; prompt: InstallE
           <button
             className="btn"
             onClick={async () => {
-              await prompt.prompt();
-              await prompt.userChoice.catch(() => null);
+              await runInstall();
               onClose();
             }}
           >
@@ -182,11 +180,7 @@ export default function Notices() {
 
     const os = platform(navigator.userAgent);
     if (os !== "other" && !isStandalone() && !installDismissedRecently()) setInstall(os);
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setPrompt(e as InstallEvent);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
+    const offPrompt = onInstallPrompt(setPrompt);
 
     const times = getNotes().map((n) => Date.parse(n.createdAt));
     const last = lastBackupAt();
@@ -194,7 +188,7 @@ export default function Notices() {
 
     return () => {
       window.removeEventListener(GUIDE_EVENT, check);
-      window.removeEventListener("beforeinstallprompt", onPrompt);
+      offPrompt();
     };
   }, []);
 

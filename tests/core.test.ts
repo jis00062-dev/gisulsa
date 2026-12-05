@@ -220,3 +220,46 @@ describe("onboarding", () => {
     expect(platform("Mozilla/5.0 (Windows NT 10.0) Chrome")).toBe("other");
   });
 });
+
+import { quizConcepts, quizCount, quizNumbers, shuffle, type Note } from "../lib/store";
+
+describe("important (starred) review", () => {
+  const note = {
+    id: "n1",
+    createdAt: "2026-12-05T00:00:00Z",
+    field: "",
+    question: "q",
+    provider: "gemini",
+    misses: {},
+    result: {
+      score: 17,
+      max: 25,
+      strengths: [],
+      improvements: [],
+      keyNumbers: [
+        { value: "5", unit: "%", sentence: "세립분 5 % 이하" },
+        { value: "4", unit: "배", sentence: "입경비 4 배 이상" },
+      ],
+      concepts: [
+        { question: "필터재 역할 두 가지?", answer: "파이핑 방지, 배수" },
+        { question: "흙 입자 유출 현상?", answer: "파이핑" },
+      ],
+    },
+    excluded: [1],
+    starred: [0, 1],
+    starredConcepts: [1],
+  } as unknown as Note;
+
+  it("only starred, still drops excluded", () => {
+    expect(quizNumbers(note, true).map((k) => k.value)).toEqual(["5"]);
+    expect(quizConcepts(note, true).map((c) => c.i)).toEqual([1]);
+    expect(quizCount(note, true)).toBe(2);
+    expect(quizCount(note)).toBe(3);
+  });
+
+  it("shuffle keeps every item", () => {
+    const a = [1, 2, 3, 4, 5];
+    expect(shuffle(a).sort()).toEqual(a);
+    expect(a).toEqual([1, 2, 3, 4, 5]);
+  });
+});

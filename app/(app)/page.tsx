@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { compressImage, savePhoto } from "@/lib/images";
 import { PROVIDERS } from "@/lib/llm";
 import { buildPrompt, QTYPES, type QType } from "@/lib/prompt";
-import { addNote, getDraft, getSettings, requestPersist, saveDraft, editKeyNumber, toggleExcluded, type Note, type Settings } from "@/lib/store";
+import { addNote, getDraft, getSettings, requestPersist, saveDraft, editKeyNumber, toggleExcluded, toggleStar, type Note, type Settings } from "@/lib/store";
 import { scanDataUrl } from "@/lib/scan";
 import ResultCard from "./result-card";
 import FollowUp from "./followup";
@@ -130,6 +130,12 @@ export default function GradePage() {
           excludedConcepts={phase.note.excludedConcepts}
           onToggleConcept={(i) => {
             const next = toggleExcluded(phase.note.id, i, "concept");
+            if (next) setPhase({ kind: "done", note: next });
+          }}
+          starred={phase.note.starred}
+          starredConcepts={phase.note.starredConcepts}
+          onStar={(i, kind) => {
+            const next = toggleStar(phase.note.id, i, kind);
             if (next) setPhase({ kind: "done", note: next });
           }}
         />
