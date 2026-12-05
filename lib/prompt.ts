@@ -1,0 +1,95 @@
+export type KeyNumber = { value: string; unit: string; sentence: string };
+
+export type GradeResult = {
+  score: number;
+  strengths: string[];
+  improvements: string[];
+  keyNumbers: KeyNumber[];
+};
+
+export function buildPrompt(input: { field: string; question: string; answer: string }): string {
+  const field = input.field.trim() || "해당 종목";
+  return `당신은 ${field} 기술사 시험 채점위원입니다. 아래 답안을 25점 만점으로 채점하세요.
+
+채점 기준:
+1. 문제 요구사항을 빠짐없이 다뤘는가 (정의, 원리, 특징, 대책 등)
+2. 기준값·수치·규격·법규를 정확히 썼는가
+3. 구성(서론-본론-결론)과 도해·표 활용
+4. 실무 경험이나 개선 의견 같은 차별화 요소
+
+[문제]
+${input.question.trim()}
+
+[답안]
+${input.answer.trim()}
+
+출력:
+- 점수와 한 줄 총평
+- 강점 2~3개
+- 보완점 2~3개 (빠진 수치·기준은 정확한 값과 함께)
+
+마지막에 반드시 아래 형식의 JSON 블록을 출력하세요. 다른 설명 없이 \`\`\`json 으로 시작하세요.
+\`\`\`json
+{"score": 0, "strengths": ["..."], "improvements": ["..."],
+ "key_numbers": [{"value": "150", "unit": "mm", "sentence": "원주형 공시체는 지름 150mm를 표준으로 한다."}]}
+\`\`\`
+key_numbers에는 이 문제에서 외워야 할 숫자를 모범 답안 문장과 함께 5~10개 넣으세요. value는 숫자만, sentence에는 value가 그대로 들어가야 합니다.`;
+}
+
+/** LLM 답변 전체에서 마지막 JSON 블록을 찾아 채점 결과로 바꿉니다. 못 찾으면 null. */
+export function parseResult(text: string): GradeResult | null {
+  const candidates: string[] = [];
+  const fence = /```(?:json)?\s*([\s\S]*?)```/g;
+  let m: RegExpExecArray | null;
+  while ((m = fence.exec(text))) candidates.push(m[1]);
+  const lastBrace = text.lastIndexOf("{\"score\"");
+  if (lastBrace >= 0) candidates.push(sliceBalanced(text, lastBrace));
+
+  for (const raw of candidates.reverse()) {
+    try {
+      const obj = JSON.parse(raw.trim());
+      if (typeof obj !== "object" || obj === null || !("score" in obj)) continue;
+      const score = Number(obj.score);
+      if (!Number.isFinite(score)) continue;
+      const nums: KeyNumber[] = Array.isArray(obj.key_numbers)
+        ? obj.key_numbers
+            .map((k: Record<string, unknown>) => ({
+              value: String(k?.value ?? "").trim(),
+              unit: String(k?.unit ?? "").trim(),
+              sentence: String(k?.sentence ?? "").trim(),
+            }))
+            .filter((k: KeyNumber) => k.value && k.sentence.includes(k.value))
+        : [];
+      return {
+        score: Math.max(0, Math.min(25, score)),
+        strengths: toStrings(obj.strengths),
+        improvements: toStrings(obj.improvements),
+        keyNumbers: nums,
+      };
+    } catch {
+      // 다음 후보 시도
+    }
+  }
+  return null;
+}
+
+function toStrings(v: unknown): string[] {
+  return Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean) : [];
+}
+
+function sliceBalanced(text: string, start: number): string {
+  let depth = 0;
+  let inStr = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      if (c === "\\") i++;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return text.slice(start, i + 1);
+  }
+  return text.slice(start);
+}
