@@ -66,7 +66,23 @@ type Props = {
   excludedConcepts?: number[];
   /** 있으면 주요 개념마다 X 버튼을 보여줌 */
   onToggleConcept?: (index: number) => void;
+  /** 별표(중요)한 숫자·개념 위치 */
+  starred?: number[];
+  starredConcepts?: number[];
+  /** 있으면 숫자·개념마다 별표 버튼을 보여줌 (중요 문제 복습) */
+  onStar?: (index: number, kind: "number" | "concept") => void;
 };
+
+/** 중요 표시 별 버튼 */
+function StarButton({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
+  return (
+    <button className={`num-star${on ? " on" : ""}`} aria-label={on ? `${label} 중요 표시 빼기` : `${label} 중요 표시`} aria-pressed={on} onClick={onClick}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
+      </svg>
+    </button>
+  );
+}
 
 /** + 버튼을 누르면 아래로 블라인드처럼 내려오며 열리는 칸 */
 const VERIFY =
@@ -110,7 +126,7 @@ const Pen = () => (
 );
 
 /** 꼭 외울 숫자 한 줄: 보기 / 고치기 */
-function NumberRow({ k, off, onToggle, onEdit }: { k: KeyNumber; off: boolean; onToggle?: () => void; onEdit?: (next: KeyNumber) => void }) {
+function NumberRow({ k, off, onToggle, onEdit, star, onStar }: { k: KeyNumber; off: boolean; onToggle?: () => void; onEdit?: (next: KeyNumber) => void; star?: boolean; onStar?: () => void }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(k);
   if (editing && onEdit) {
@@ -155,12 +171,15 @@ function NumberRow({ k, off, onToggle, onEdit }: { k: KeyNumber; off: boolean; o
     );
   }
   return (
-    <div className={`number${off ? " off" : ""}${onEdit && onToggle ? " two" : ""}`}>
-      <strong>
-        {k.value}
-        <small>{k.unit}</small>
-      </strong>
-      <span>{k.sentence}</span>
+    <div className={`number${off ? " off" : ""}${onEdit && onToggle ? " two" : ""}${onStar ? " starrable" : ""}`}>
+      {onStar && <StarButton on={!!star} label={`${k.value}${k.unit}`} onClick={onStar} />}
+      <div className="num-body">
+        <strong>
+          {k.value}
+          <small>{k.unit}</small>
+        </strong>
+        <span>{k.sentence}</span>
+      </div>
       {(onEdit || onToggle) && (
         <div className="num-actions">
           {onEdit && (
@@ -186,12 +205,14 @@ function NumberRow({ k, off, onToggle, onEdit }: { k: KeyNumber; off: boolean; o
   );
 }
 
-export default function ResultCard({ result, by, excluded = [], onToggleNumber, onEditNumber, excludedConcepts = [], onToggleConcept }: Props) {
+export default function ResultCard({ result, by, excluded = [], onToggleNumber, onEditNumber, excludedConcepts = [], onToggleConcept, starred = [], starredConcepts = [], onStar }: Props) {
   const max = result.max ?? 25;
   const g = grade(result.score, max);
   const type = max === 10 ? "단답형" : "서술형";
   const ex = new Set(excluded);
   const exC = new Set(excludedConcepts);
+  const st = new Set(starred);
+  const stC = new Set(starredConcepts);
   const concepts = result.concepts ?? [];
 
   return (
@@ -222,12 +243,15 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
       {concepts.length > 0 && (
         <Blind title="주요 개념" count={concepts.length}>
           <p className="ai-caution" role="note">{VERIFY}</p>
-          {onToggleConcept && <p className="muted">단답형으로 복습할 필요 없는 개념은 X를 눌러 빼세요.</p>}
+          {onToggleConcept && <p className="muted">중요한 개념은 별표를 눌러 두면 중요 문제 복습에 나오고, 복습할 필요 없는 개념은 X를 눌러 빼세요.</p>}
           <div className="numbers">
             {concepts.map((c, i) => (
-              <div key={i} className={`number concept${exC.has(i) ? " off" : ""}`}>
-                <span className="q">{c.question}</span>
-                <strong>{c.answer}</strong>
+              <div key={i} className={`number concept${exC.has(i) ? " off" : ""}${onStar ? " starrable" : ""}`}>
+                {onStar && <StarButton on={stC.has(i)} label={c.question} onClick={() => onStar(i, "concept")} />}
+                <div className="concept-body">
+                  <span className="q">{c.question}</span>
+                  <strong>{c.answer}</strong>
+                </div>
                 {onToggleConcept && (
                   <div className="num-actions">
                   <button
@@ -248,7 +272,7 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
       {result.keyNumbers.length > 0 && (
         <Blind title="꼭 외울 숫자" count={result.keyNumbers.length}>
           <p className="ai-caution" role="note">{VERIFY}</p>
-          {onToggleNumber && <p className="muted">AI가 잘못 읽은 숫자는 펜을 눌러 고치고, 외울 필요 없는 숫자는 X를 눌러 복습에서 빼세요.</p>}
+          {onToggleNumber && <p className="muted">중요한 숫자는 별표, AI가 잘못 읽은 숫자는 펜으로 고치기, 외울 필요 없는 숫자는 X로 복습에서 빼기를 누르세요.</p>}
           <div className="numbers">
             {result.keyNumbers.map((k, i) => (
               <NumberRow
@@ -257,6 +281,8 @@ export default function ResultCard({ result, by, excluded = [], onToggleNumber, 
                 off={ex.has(i)}
                 onToggle={onToggleNumber && (() => onToggleNumber(i))}
                 onEdit={onEditNumber && ((next) => onEditNumber(i, next))}
+                star={st.has(i)}
+                onStar={onStar && (() => onStar(i, "number"))}
               />
             ))}
           </div>

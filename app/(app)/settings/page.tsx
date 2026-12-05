@@ -2,8 +2,66 @@
 
 import { useEffect, useState } from "react";
 import { DEFAULT_MODELS, PROVIDERS, type Provider } from "@/lib/llm";
-import { markBackedUp, reopenGuide } from "@/lib/onboarding";
+import { isStandalone, markBackedUp, platform, reopenGuide, type Platform } from "@/lib/onboarding";
+import { onInstallPrompt, runInstall, type InstallEvent } from "@/lib/install";
 import { exportBackup, getNotes, getSettings, importBackup, saveSettings, type Settings } from "@/lib/store";
+
+/** 홈 화면 바로가기 원버튼. Android Chrome 등은 바로 설치 창, iPhone은 브라우저가 막아 두어 순서를 안내. */
+function InstallCard() {
+  const [os, setOs] = useState<Platform>("other");
+  const [installed, setInstalled] = useState(false);
+  const [prompt, setPrompt] = useState<InstallEvent | null>(null);
+  const [help, setHelp] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    setOs(platform(navigator.userAgent));
+    setInstalled(isStandalone());
+    return onInstallPrompt(setPrompt);
+  }, []);
+
+  if (installed) {
+    return (
+      <div className="card">
+        <h2>홈 화면 바로가기</h2>
+        <p className="muted">지금 홈 화면 앱으로 열려 있습니다.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="card" id="install">
+      <h2>홈 화면 바로가기</h2>
+      <p className="muted">홈 화면에 추가하면 앱처럼 바로 열 수 있고, 저장된 기록도 더 안전하게 유지됩니다.</p>
+      <button
+        className="btn"
+        onClick={async () => {
+          if (prompt) {
+            setMsg((await runInstall()) ? "홈 화면에 추가했습니다." : "");
+          } else setHelp(!help);
+        }}
+      >
+        홈 화면에 바로가기 만들기
+      </button>
+      {msg && <p className="muted">{msg}</p>}
+      {help &&
+        (os === "ios" ? (
+          <>
+            <p className="muted">iPhone은 보안 정책상 버튼 한 번으로 추가할 수 없어, 아래 순서로 추가해 주세요.</p>
+            <ol className="install-steps">
+              <li>Safari 아래쪽(또는 위쪽)의 공유 버튼(□↑)을 누릅니다.</li>
+              <li>목록에서 <b>홈 화면에 추가</b>를 누릅니다.</li>
+              <li>홈 화면의 아이콘으로 열고 코드를 한 번 더 입력합니다.</li>
+            </ol>
+            <p className="muted">홈 화면 앱은 Safari와 저장 공간이 따로입니다. Safari에서 채점한 기록은 아래 백업으로 옮겨 주세요.</p>
+          </>
+        ) : (
+          <p className="muted">
+            이미 추가했거나 브라우저가 바로 설치를 지원하지 않는 경우입니다. 브라우저 메뉴(⋮)에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러 주세요.
+          </p>
+        ))}
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
@@ -52,6 +110,7 @@ export default function SettingsPage() {
       >
         {saved ? "저장했어요" : "저장"}
       </button>
+      <InstallCard />
       <div className="card" id="backup">
         <h2>백업</h2>
         <p className="muted">채점한 문제는 이 폰에만 저장돼요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 받아두세요.</p>

@@ -25,6 +25,10 @@ export type Note = {
   excluded?: number[];
   /** 복습에서 뺀 주요 개념 (result.concepts의 위치) */
   excludedConcepts?: number[];
+  /** 별표(중요)한 핵심 숫자 위치 */
+  starred?: number[];
+  /** 별표(중요)한 주요 개념 위치 */
+  starredConcepts?: number[];
   /** 결과를 보고 AI에게 한 추가 질문과 답변 */
   followups?: Followup[];
   /** 빈칸 id → 틀린 횟수 */
@@ -167,16 +171,48 @@ export async function importBackup(json: string): Promise<number> {
   return added.length;
 }
 
-/** 빈칸 복습에 쓸 숫자 (X로 뺀 것 제외) */
-export function quizNumbers(n: Note) {
+/** 빈칸 복습에 쓸 숫자 (X로 뺀 것 제외). onlyStarred면 별표한 것만. */
+export function quizNumbers(n: Note, onlyStarred = false) {
   const ex = new Set(n.excluded ?? []);
-  return n.result.keyNumbers.filter((_, i) => !ex.has(i));
+  const star = new Set(n.starred ?? []);
+  return n.result.keyNumbers.filter((_, i) => !ex.has(i) && (!onlyStarred || star.has(i)));
 }
 
-/** 복습에 쓸 주요 개념 (원래 위치 i와 함께, X로 뺀 것 제외) */
-export function quizConcepts(n: Note) {
+/** 복습에 쓸 주요 개념 (원래 위치 i와 함께, X로 뺀 것 제외). onlyStarred면 별표한 것만. */
+export function quizConcepts(n: Note, onlyStarred = false) {
   const ex = new Set(n.excludedConcepts ?? []);
-  return (n.result.concepts ?? []).map((c, i) => ({ ...c, i })).filter((c) => !ex.has(c.i) && !isHardToType(c.answer) && !isComplexFormula(c.answer));
+  const star = new Set(n.starredConcepts ?? []);
+  return (n.result.concepts ?? [])
+    .map((c, i) => ({ ...c, i }))
+    .filter((c) => !ex.has(c.i) && (!onlyStarred || star.has(c.i)) && !isHardToType(c.answer) && !isComplexFormula(c.answer));
+}
+
+/** 복습할 거리(숫자+개념) 개수 */
+export function quizCount(n: Note, onlyStarred = false): number {
+  return quizNumbers(n, onlyStarred).length + quizConcepts(n, onlyStarred).length;
+}
+
+/** 무작위로 섞기 (Fisher–Yates) */
+export function shuffle<T>(list: T[], rand = Math.random): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** 핵심 숫자(kind "number") 또는 주요 개념(kind "concept")에 별표(중요)를 달거나 뗌. */
+export function toggleStar(noteId: string, index: number, kind: "number" | "concept" = "number"): Note | undefined {
+  const note = getNotes().find((n) => n.id === noteId);
+  if (!note) return;
+  const field = kind === "number" ? "starred" : "starredConcepts";
+  const st = new Set(note[field] ?? []);
+  if (st.has(index)) st.delete(index);
+  else st.add(index);
+  const next = { ...note, [field]: [...st].sort((a, b) => a - b) };
+  updateNote(next);
+  return next;
 }
 
 /** 꼭 외울 숫자 하나를 고침 (AI가 잘못 읽은 경우). 숫자 빈칸 기록은 다시 시작, 개념 기록은 유지. */
